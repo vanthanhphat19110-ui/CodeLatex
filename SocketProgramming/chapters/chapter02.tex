@@ -1,7 +1,30 @@
 \section{Kiến trúc hệ thống và mô hình đa luồng.}
 
 \subsection{Cấu trúc thư mục mã nguồn.}
-% Chưa chèn sơ đồ.
+
+\begin{lstlisting}
+Socket_LanChatFileSharing/
+|-- .vscode/launch.json         
+|-- core/                       
+|   |-- models.py             
+|   |-- shared_state.py         
+|   +-- udp_discovery.py         
+|-- network/                   
+|   |-- protocol.py         
+|   |-- tcp_manager.py         
+|   +-- file_transfer.py        
+|-- ui/                      
+|   |-- qt_signals.py           
+|   |-- command_parser.py      
+|   +-- main_window.py        
+|-- tests/                     
+|-- docs/                       
+|-- downloads/                 
+|-- main.py                    
+|-- instruction.md             
+|-- README.md                   
++-- requirements.txt          
+\end{lstlisting}
 
 \subsection{Sơ đồ kiến trúc tổng thể và mô hình 06 luồng.}
 Hệ thống tuân thủ chặt chẽ mô hình 06 luồng do đề bài đề xuất. 
