@@ -1,147 +1,96 @@
-\section{Phân tích gói tin thực tế bằng Wireshark.}
-Theo yêu cầu Mục 7.3 của \texttt{docs/plan.md}, 
-nhóm sử dụng công cụ Wireshark để quan sát trực tiếp hoạt động ở tầng vận chuyển (UDP và TCP) và tầng ứng dụng (Framing).
+\section{Các khó khăn gặp phải và giải pháp khắc phục.}
+Trong quá trình triển khai từng phân hệ và tích hợp tổng thể (đặc biệt được ghi nhận rõ qua các bản vá ở commit tích hợp cuối), 
+nhóm đã gặp và xử lý dứt điểm 08 vấn đề kĩ thuật thực tế.
 
-\subsection{Thiết lập môi trường bắt gói tin.}
+\subsection{Nhận diện sai peer trên kết nối TCP đến do ephemeral port (khi chạy nhiều peer cùng IP).}
 
 \begin{itemize}
-    \item[\textbullet] \textbf{Kịch bản hai máy tính trên mạng LAN/Wi-Fi:}
-                        chọn card mạng Wi-Fi hoặc Ethernet đang kết nối cùng subnet (hoặc qua Mobile Hotspot để tránh AP Isolation).
-    \item[\textbullet] \textbf{Kịch bản nhiều tiến trình trên một máy Windows:}
-                        cài đặt Npcap có tùy chọn Support loopback traffic, sau đó chọn giao diện \texttt{Adapter for loopback traffic capture}.
+    \item[\textbullet] \textbf{Vấn đề:} khi peer A (127.0.0.1:5001) gọi \lstinline|connect()| tới peer B (127.0.0.1:5002), 
+                        hàm \lstinline|accept()| phía B nhận được địa chỉ nguồn là (127.0.0.1, <cổng\_ngẫu\_nhiên>), không phải cổng lắng nghe 5001. 
+                        Nếu có 03 peers (\texttt{Quyen}, \texttt{Diem}, \texttt{Phat}) chạy trên cùng một máy tính (cùng IP 127.0.0.1), 
+                        việc tra ngược theo IP trong \lstinline|_resolve_peer_from_ip()| có thể gắn nhầm kết nối của Phát thành Quyên, gây sai tên người gửi và sai bộ đếm unread.
+    \item[\textbullet] \textbf{Giải pháp:} bổ sung khung định danh TCP \texttt{HELLO|<name>|<tcp\_port>|<status>|}
+                        (encode\_tcp\_hello) gửi ngay sau khi \lstinline|sock.connect()| thành công. Ở đầu nhận (\lstinline|_receiver_loop|), 
+                        ngay khi đọc khung \texttt{HELLO}, \texttt{TCPConnectionManager} gọi \lstinline|_rebind_connection_peer_id()| 
+                        để chuyển ánh xạ socket và send\_lock từ peer\_id tạm sang đúng \texttt{<remote\_ip>:<hello\_port>}.
 \end{itemize}
 
-\subsection{Gói tin UDP Discovery Broadcast.}
+\lstinputlisting{code/Code060101.py}
+
+\subsection{Dính gói/cắt gói TCP và sai lệch độ dài tiếng Việt UTF-8.}
 
 \begin{itemize}
-    \item[\textbullet] \textbf{Display Filter:} \texttt{udp.port == 9999}
-    \item[\textbullet] \textbf{Thao tác bắt gói:} khởi chạy \texttt{Quyen} (\lstinline|--port 5001|) và \texttt{Diem} (\lstinline|--port 5002|), 
-                        đợi 06 -- 09 giây để thấy ít nhất hai chu kỳ broadcast, sau đó gõ \texttt{/status away} trên máy Quyên.
+    \item[\textbullet] \textbf{Vấn đề:} gọi \lstinline|sock.recv(4096)| trực tiếp thường nhận nửa khung tin hoặc gộp nhiều tin nhắn liên tiếp vào một buffer; 
+                        nếu tính độ dài khung \texttt{MSG|} bằng \lstinline|len(text)| thay vì độ dài byte UTF-8, 
+                        tin nhắn tiếng Việt có dấu hoặc emoji sẽ bị đọc thiếu byte cuối và làm hỏng header của tin kế tiếp.
+    \item[\textbullet] \textbf{Giải pháp:} chuẩn hóa mọi độ dài trường trong \texttt{network/protocol.py} theo số byte (\lstinline|len(text.encode("utf-8"))|), 
+                        tách header bằng \lstinline|_read_until_delimiter()| đọc từng byte (giới hạn \texttt{MAX\_HEADER\_FIELD\_BYTES = 4096} chống dữ liệu rác gây tràn bộ nhớ) 
+                        và dùng vòng lặp \lstinline|recv_exact()| bảo đảm đọc đủ chính xác số byte yêu cầu.
 \end{itemize}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/UDPBroadcast.png}
-    \caption{Gói tin UDP Broadcast mang thông điệp \texttt{HELLO|<name>|<tcp\_port>|<status>} gửi định kỳ 03 giây tới cổng 9999.}
-    \label{fig:UDPBroadcast}
-\end{figure}
-
-
-\textbf{Phân tích kĩ thuật:}
+\subsection{Xung đột ghi socket đồng thời và file rác khi đứt Kết nối giữa chừng.}
 
 \begin{itemize}
-    \item[\textbullet] Cột Protocol hiển thị UDP, cổng đích là 9999, địa chỉ đích là 255.255.255.255 
-                       (hoặc địa chỉ subnet broadcast 192.168.x.255/127.255.255.255 trên loopback).
-    \item[\textbullet] Chênh lệch dấu thời gian (Time) giữa hai gói tin liên tiếp của cùng một peer xấp xỉ 3.0 giây; 
-                       riêng tại thời điểm người dùng gõ \texttt{/status away}, 
-                       xuất hiện ngay một gói phát tức thì nhờ cơ chế đánh thức \lstinline|_wake.set()|.
-    \item[\textbullet] Trong phần dữ liệu (Data), chuỗi ASCII thể hiện rõ \texttt{HELLO|Quyen|5001|online} chuyển sang \texttt{HELLO|Quyen|5001|away}. 
-                       Nhờ bản chất phi kết nối của UDP, toàn bộ peer trong LAN tự nhận diện nhau không cần cấu hình IP thủ công.
+    \item[\textbullet] \textbf{Vấn đề:} khi thread 06 gửi file đồng thời với thread 01 gửi tin nhắn chat hoặc \texttt{BYE|} trên cùng socket TCP, 
+                        các byte của hai khung có thể bị trộn lẫn nhau. Ngoài ra, nếu bên gửi tắt đột ngột khi mới truyền 30\% file, 
+                        phía nhận sẽ để lại một tệp bị hỏng trong thư mục \texttt{downloads/}.
+    \item[\textbullet] \textbf{Giải pháp:} gắn một \lstinline|threading.Lock| riêng (\lstinline|_send_locks[peer_id]|) cho mỗi peer để tuần tự hóa thao tác ghi vào socket; 
+                        ở đầu nhận \lstinline|receive_file_stream()|, bọc quá trình ghi đĩa trong \lstinline|try ... except| để lập tức gọi \lstinline|os.remove(save_path)| 
+                        xóa sạch partial file và phát \lstinline|file_progress_updated(..., -1)| báo trạng thái lỗi lên GUI.
 \end{itemize}
 
-\subsection{Bắt tay ba bước TCP (TCP Three-Way Handshake).}
+\subsection{Khác biệt chữ ký khởi tạo và thuộc tính khi tích hợp ba phân hệ.}
 
 \begin{itemize}
-    \item[\textbullet] \textbf{Display Filter:} \texttt{tcp.port == 5002}
-    \item[\textbullet] \textbf{Thao tác bắt gói:} trên cửa sổ của Quyên, thực hiện lệnh \texttt{/chat Diem} 
-                       (hoặc click vào tên \texttt{Diem} trên sidebar).
+    \item[\textbullet] \textbf{Vấn đề:} khi ghép nhánh Thành viên A và Thành viên C, \texttt{main.py} khởi tạo \lstinline|UDPDiscoveryService(shared_state=..., broadcast_ip=...)| theo khung ban đầu, 
+                        trong khi bản cài đặt của Thành viên A đặt tên tham số là \texttt{state} và \texttt{broadcast\_addr}; 
+                        một số kiểm thử cũng truy cập thuộc tính công khai của \texttt{SharedState}.
+    \item[\textbullet] \textbf{Giải pháp:} bổ sung bộ tham số tương thích cả hai quy ước trong \lstinline|UDPDiscoveryService.__init__| (state/shared\_state và broadcast\_addr/broadcast\_ip) cùng các @property tương thích trên \texttt{SharedState}, 
+                        giúp toàn bộ hệ thống và cả ba bộ kiểm thử chạy trơn tru mà không phá vỡ mã của thành viên nào.
 \end{itemize}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/TCPHandshakeSYN.png}
-    \label{fig:TCPHandshakeSYN}
-\end{figure}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/TCPHandshakeSYN_ACK.png}
-    \label{fig:TCPHandshakeSYN_ACK}
-\end{figure}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/TCPHandshakeACK.png}
-    \caption{Ba gói tin thiết lập kết nối TCP (\texttt{[SYN]} → \texttt{[SYN, ACK]} → \texttt{[ACK])} giữa cổng tạm của Quyên và cổng lắng nghe 5002 của Diễm.}
-    \label{fig:TCPHandshakeACK}
-\end{figure}
-
-\textbf{Phân tích kĩ thuật:}
+\subsection{Crash Internal C++ object (QListWidgetItem) already deleted khi Click Sidebar.}
 
 \begin{itemize}
-    \item[\textbullet] Ngay khi \lstinline|connect_to_peer()| gọi \lstinline|sock.connect((peer.ip, 5002))|, 
-                       hệ điều hành cấp cho Quyên một cổng nguồn tạm thời (ephemeral port, ví dụ 54321) và thực hiện đủ ba bước bắt tay TCP:
-                       \begin{enumerate}
-                        \item Quyen:ephemeral → Diem:5002 — cờ [SYN], Seq=0 (yêu cầu mở kết nối).
-                        \item Diem:5002 → Quyen:ephemeral — cờ [SYN, ACK], Seq=0, Ack=1 (chấp nhận và xác nhận).
-                        \item Quyen:ephemeral → Diem:5002 — cờ [ACK], Seq=1, Ack=1 (hoàn tất thiết lập kênh tin cậy).
-                       \end{enumerate}
-    \item[\textbullet] Ngay gói [PSH, ACK] đầu tiên sau bước 03, Quyên gửi khung định danh \texttt{HELLO|Quyen|5001|online|} 
-                       để Diễm biết cổng lắng nghe thật của Quyên là 5001, thay vì cổng tạm 54321.
+    \item[\textbullet] \textbf{Vấn đề:} khi người dùng click vào một dòng trên \texttt{QListWidget}, slot \texttt{itemClicked} gọi \texttt{/chat} → kích hoạt \lstinline|on_peer_list_updated()| → gọi \lstinline|peer_list_widget.clear()| 
+                        xóa toàn bộ item cũ ngay trong lúc Qt C++ vẫn đang hoàn tất chuỗi sự kiện chuột trên chính \texttt{QListWidgetItem} đó, dẫn đến crash ứng dụng.
+    \item[\textbullet] \textbf{Giải pháp:} hoãn thao tác mở chat từ sidebar sang chu kì kế tiếp của vòng lặp sự kiện bằng \lstinline|QTimer.singleShot(0, lambda: self._open_chat_from_sidebar(peer_id))| 
+                        kèm biến \_pending\_sidebar\_peer\_id chống kích hoạt đúp.
 \end{itemize}
 
-\subsection{Khung đóng gói tin nhắn UTF-8.}
+\subsection{Lỗi chữ trắng trên nền trắng ở Windows Dark Mode và thanh cuộn ngang che badge unread.}
 
 \begin{itemize}
-    \item[\textbullet] \textbf{Display Filter:} \texttt{tcp.port == 5002 and tcp.len > 0} (kết hợp chuột phải → Follow → TCP Stream).
-    \item[\textbullet] \textbf{Thao tác bắt gói:} gửi một câu tiếng Việt có dấu từ Quyên tới Diễm (ví dụ: Xin chào Diễm).
+    \item[\textbullet] \textbf{Vấn đề:}
+                        \begin{enumerate}
+                            \item Khi Windows bật giao diện tối (Dark Mode), PySide6 tự động kế thừa màu chữ trắng của hệ điều hành khiến chữ và placeholder trong \texttt{QLineEdit/QTextEdit} nền trắng bị tàng hình. 
+                            \item \lstinline|item.setSizeHint(row_widget.sizeHint())| trên sidebar làm item rộng hơn viewport, xuất hiện thanh cuộn ngang che khuất badge đỏ đếm tin chưa đọc.
+                        \end{enumerate}
+    \item[\textbullet] \textbf{Giải pháp:} bổ sung phương thức \lstinline|_apply_light_palette()| thiết lập bảng màu \texttt{QPalette} sáng đồng nhất kết hợp chỉ định rõ \lstinline|color: #2c3e50| trong stylesheet; 
+                        đặt \lstinline|Qt.ScrollBarAlwaysOff|, \lstinline|QSize(0, max(44, height))| và \lstinline|QSizePolicy.Ignored| cho nhãn tên/địa chỉ để badge đỏ luôn cố định gọn ở mép phải.
 \end{itemize}
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/Message.png}
-    \caption{Nội dung TCP Stream cho thấy khung định danh \texttt{HELLO|...} và khung tin nhắn \texttt{MSG|16|Xin chào Diễm} (16 bytes UTF-8 cho 13 kí tự).}
-    \label{fig:Message}
-\end{figure}
-
-\textbf{Phân tích kĩ thuật:}
+\subsection{Đường dẫn Windows chứa dấu \textbackslash{} trong /send và vòng lặp Qt chặn Ctrl + C.}
 
 \begin{itemize}
-    \item[\textbullet] Chuỗi "Xin chào Diễm" có 13 ký tự, nhưng trong chuẩn UTF-8 chữ 'à' chiếm 02 bytes (0xC3 0xA0) và chữ 'ễ' chiếm 03 byte (0xE1 0xBB 0x85), 
-                       nên tổng kích thước phần thân là 16 bytes (11 × 1 + 2 + 3 = 16). 
-    \item[\textbullet] Payload quan sát được trên Wireshark bắt đầu bằng \texttt{MSG|16|Xin chào Diễm}. 
-                       Bên nhận tách dấu | để lấy 16, sau đó gọi \lstinline|recv_exact(conn, 16)| 
-                       nên không bao giờ cắt hỏng ký tự tiếng Việt hay nuốt nhầm byte đầu của gói tin tiếp theo.
+    \item[\textbullet] \textbf{Vấn đề:}
+                        \begin{enumerate}
+                            \item Dùng \lstinline|shlex.split(..., posix=True)| cho lệnh \texttt{/send "C:\textbackslash{}My Files\textbackslash{}slides.pdf"} trên Windows sẽ nuốt mất dấu gạch chéo ngược \textbackslash{}.
+                            \item Vòng lặp sự kiện \lstinline|app.exec()| viết bằng C++ chặn trình thông dịch Python nhận tín hiệu SIGINT (Ctrl + C) trên terminal.
+                        \end{enumerate}
+    \item[\textbullet] \textbf{Giải pháp:} Tự viết hàm \lstinline|_strip_quotes()| chỉ bóc cặp ngoặc bao ngoài mà giữ nguyên hoàn toàn ký tự \textbackslash{}; 
+                        cài đặt \lstinline|_install_ctrl_c_handler(app)| sử dụng một \texttt{QTimer} chu kỳ 300ms trả quyền định kì cho Python để Ctrl + C kích hoạt \lstinline|app.quit()| và đi qua quy trình dọn dẹp socket chuẩn.
 \end{itemize}
 
-\subsection{Truyền tệp tin và đóng kết nối lịch sự.}
+\subsection{Mất gói UDP Broadcast trên Wi-Fi công cộng, firewall và máy cài card mạng ảo.}
 
 \begin{itemize}
-    \item[\textbullet] \textbf{Display Filter:} \texttt{tcp.port == 5002 and (tcp.len > 0 or tcp.flags.fin == 1)}
-    \item[\textbullet] \textbf{Thao tác bắt gói:} gửi một tệp bằng \texttt{/send} (hoặc nút \texttt{Send File...}), chờ hoàn tất 100\%, sau đó gõ \texttt{/leave}.
-\end{itemize}
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/File.png}
-    \label{fig:File}
-\end{figure}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/Close_FIN_ACK_1.png}
-    \label{fig:CloseFIN_ACK_1}
-\end{figure}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/Close_ACK_1.png}
-    \label{fig:CloseACK_1}
-\end{figure}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/Close_FIN_ACK_2.png}
-    \label{fig:CloseFIN_ACK_2}
-\end{figure}
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\textwidth]{images/Close_ACK_2.png}
-    \caption{Khung \texttt{FILE|<filename>|<filesize>|} theo sau bởi chuỗi TCP segment dữ liệu và khung \texttt{BYE|} kèm cặp \texttt{[FIN, ACK]} khi rời phòng chat.}
-    \label{fig:CloseACK_2}
-\end{figure}
-
-\textbf{Phân tích kĩ thuật:}
-
-\begin{itemize}
-    \item[\textbullet] Gói đầu của quá trình truyền file chứa phần tiêu đề dạng văn bản \texttt{FILE|<tên\_file>|<tổng\_byte>|} 
-                       nối liền ngay phía sau là các segment dữ liệu nhị phân kích thước MSS (thường 1460 bytes trên Ethernet/Wi-Fi), 
-                       được TCP tự động đánh số thứ tự (Seq) và xác nhận (Ack) liên tục.
-    \item[\textbullet] Khi người dùng gõ \texttt{/leave}, ứng dụng gửi 04 bytes \texttt{BYE|} trong gói \texttt{[PSH, ACK]},
-    sau đó gọi \lstinline|shutdown(SHUT_RDWR)| và \lstinline|close()|, tạo ra cặp cờ \texttt{[FIN, ACK]} đóng kết nối TCP sạch sẽ ở cả hai chiều (4-way teardown).
+    \item[\textbullet] \textbf{Vấn đề:} khi thử nghiệm thực tế trên hai laptop Windows, hai máy không tự thấy nhau do:
+                        \begin{enumerate}
+                            \item Windows Firewall chặn mặc định cổng UDP 9999 và TCP 5000 -- 5010.
+                            \item Wi-Fi trường học/quán cà phê bật AP Isolation chặn giao tiếp giữa các thiết bị cùng Wi-Fi.
+                            \item Máy cài VMware/VirtualBox/WSL khiến Windows định tuyến gói tới 255.255.255.255 ra card mạng ảo thay vì card Wi-Fi.
+                        \end{enumerate}
+    \item[\textbullet] \textbf{Giải pháp:} cung cấp tham số \lstinline|--broadcast <Subnet_Broadcast_IP>| (ví dụ 192.168.1.255 hoặc 127.255.255.255), 
+                        hướng dẫn tạo luật \texttt{New-NetFirewallRule} mở cổng UDP 9999 và TCP 5000 -- 5010 và sử dụng Mobile Hotspot khi gặp mạng bật AP Isolation.
 \end{itemize}

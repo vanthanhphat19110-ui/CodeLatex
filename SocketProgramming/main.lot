@@ -3,5 +3,5 @@
 \contentsline {table}{\numberline {2.1}{\ignorespaces Nhiệm vụ cụ thể của mô hình 06 luồng xử lý đồng thời (Thread Model).}}{8}{table.caption.8}%
 \contentsline {table}{\numberline {3.1}{\ignorespaces Đặc tả giao thức tầng ứng dụng (UDP \& TCP Message Framing).}}{12}{table.caption.10}%
 \contentsline {table}{\numberline {4.1}{\ignorespaces Danh mục 07 lệnh slash command và thao tác GUI tương đương.}}{16}{table.caption.13}%
-\contentsline {table}{\numberline {7.1}{\ignorespaces Kết quả chạy thực tế các bộ kiểm thử tự động trên mã nguồn hợp nhất.}}{27}{table.caption.24}%
-\contentsline {table}{\numberline {7.2}{\ignorespaces Tổng hợp kết quả kiểm thử tích hợp end-to-end.}}{28}{table.caption.25}%
+\contentsline {table}{\numberline {6.1}{\ignorespaces Kết quả chạy thực tế các bộ kiểm thử tự động trên mã nguồn hợp nhất.}}{20}{table.caption.14}%
+\contentsline {table}{\numberline {6.2}{\ignorespaces Tổng hợp kết quả kiểm thử tích hợp end-to-end.}}{21}{table.caption.15}%
