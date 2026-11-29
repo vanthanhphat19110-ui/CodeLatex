@@ -39,7 +39,73 @@ Thay vào đó, chúng nhận một đối tượng signals theo kiểu duck-typ
 \end{figure}
 
 \subsection{Chi tiết trách nhiệm của 06 luồng (Thread Model).}
-% Chưa chèn bảng.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.35}
+    \setlength{\tabcolsep}{4pt}
+    \footnotesize
+
+    \begin{tabularx}{\textwidth}{|
+        >{\centering\arraybackslash}m{2.0cm}|
+        >{\raggedright\arraybackslash}m{4.0cm}|
+        >{\raggedright\arraybackslash}m{4.0cm}|
+        >{\raggedright\arraybackslash}X|
+        >{\centering\arraybackslash}m{1.5cm}|
+    }
+        \hline
+        \multicolumn{1}{|c|}{\textbf{Luồng}} & 
+        \multicolumn{1}{c|}{\textbf{Tên trong mã nguồn}} & 
+        \multicolumn{1}{c|}{\textbf{Chờ sự kiện gì ?}} & 
+        \multicolumn{1}{c|}{\textbf{Trách nhiệm chính}} & 
+        \multicolumn{1}{c|}{\textbf{Daemon}} \\
+        \hline
+        
+        \textbf{Thread 01 (Main)} & 
+        Main Thread (\texttt{QApplication}) & 
+        Vòng lặp sự kiện GUI (bàn phím, chuột, \texttt{AppSignals}) & 
+        Vẽ \texttt{MainWindow}, đọc ô nhập liệu, chạy \texttt{CommandParser}, cập nhật lịch sử chat, badge \texttt{unread} và \texttt{QProgressBar}. & 
+        Không \\
+        \hline
+        
+        \textbf{Thread 02} & 
+        udp-broadcaster & 
+        threading.Event.wait(3.0) & 
+        Phát gói UDP \texttt{HELLO|<name>|<port>|<status>} định kỳ mỗi 03 giây, hoặc phát tức thời khi \texttt{\_wake.set()} được gọi từ \texttt{/status}. & 
+        Có \\
+        \hline
+        
+        \textbf{Thread 03} & 
+        udp-listener & 
+        socket.recvfrom(1024) (timeout \texttt{0.5s}) & 
+        Nhận gói UDP trên cổng \texttt{9999}, lọc gói của chính mình, \texttt{upsert\_peer()} vào \texttt{SharedState}; mỗi \texttt{1.0s} quét \texttt{remove\_expired\_peers(10.0)}. & 
+        Có \\
+        \hline
+        
+        \textbf{Thread 04} & 
+        TCPAcceptor-<port> & 
+        server\_sock.accept() & 
+        Lắng nghe kết nối TCP đến trên cổng \texttt{--port} (backlog \texttt{16}), đăng ký socket vào bảng \texttt{\_connections} và sinh 1 Thread 5 tương ứng. & 
+        Có \\
+        \hline
+        
+        \textbf{Thread 05} & 
+        TCPReceiver-<peer\_id> & 
+        read\_frame\_header(conn), recv\_exact() & 
+        Đọc tuần tự các khung \texttt{HELLO|}, \texttt{MSG|}, \texttt{FILE|}, \texttt{BYE|} của từng peer; lưu tin nhắn, đếm \texttt{unread}, nhận luồng file vào \texttt{downloads/} và dọn socket khi ngắt. & 
+        Có \\
+        \hline
+        
+        \textbf{Thread 06} & 
+        \texttt{FileSender-<peer\_id>}& 
+        Đọc đĩa theo chunk \texttt{64 KB}, sock.sendall() & 
+        Truyền header \texttt{FILE|} cùng dữ liệu nhị phân bất đồng bộ không làm đơ giao diện; phát tín hiệu tiến độ \texttt{\%} lên \texttt{QProgressBar}. & 
+        Có \\
+        \hline
+    \end{tabularx}
+    \caption{Phân rã trách nhiệm mô hình 06 luồng xử lý đồng thời (Thread Model).}
+    \label{tab:thread_model}
+\end{table}
 
 \subsection{Cơ chế đồng bộ hóa dữ liệu và an toàn đa luồng (Thread Safety).}
 Vì 06 luồng đồng thời truy cập danh sách người dùng, lịch sử tin nhắn, socket TCP và giao diện đồ họa, 
