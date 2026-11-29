@@ -19,8 +19,15 @@ nhóm sử dụng công cụ Wireshark để quan sát trực tiếp hoạt đ�
                         đợi 06 -- 09 giây để thấy ít nhất hai chu kỳ broadcast, sau đó gõ \texttt{/status away} trên máy Quyên.
 \end{itemize}
 
-% Chưa chèn hình ảnh.
-\textbf{Phân tích kỹ thuật:}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/UDPBroadcast.png}
+    \caption{Gói tin UDP Broadcast mang thông điệp \texttt{HELLO|<name>|<tcp\_port>|<status>} gửi định kỳ 03 giây tới cổng 9999.}
+    \label{fig:UDPBroadcast}
+\end{figure}
+
+
+\textbf{Phân tích kĩ thuật:}
 
 \begin{itemize}
     \item[\textbullet] Cột Protocol hiển thị UDP, cổng đích là 9999, địa chỉ đích là 255.255.255.255 
@@ -40,9 +47,24 @@ nhóm sử dụng công cụ Wireshark để quan sát trực tiếp hoạt đ�
                        (hoặc click vào tên \texttt{Diem} trên sidebar).
 \end{itemize}
 
-% Chưa chèn hình ảnh.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/TCPHandshakeSYN.png}
+    \label{fig:TCPHandshakeSYN}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/TCPHandshakeSYN_ACK.png}
+    \label{fig:TCPHandshakeSYN_ACK}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/TCPHandshakeACK.png}
+    \caption{Ba gói tin thiết lập kết nối TCP (\texttt{[SYN]} → \texttt{[SYN, ACK]} → \texttt{[ACK])} giữa cổng tạm của Quyên và cổng lắng nghe 5002 của Diễm.}
+    \label{fig:TCPHandshakeACK}
+\end{figure}
 
-\textbf{Phân tích kỹ thuật:}
+\textbf{Phân tích kĩ thuật:}
 
 \begin{itemize}
     \item[\textbullet] Ngay khi \lstinline|connect_to_peer()| gọi \lstinline|sock.connect((peer.ip, 5002))|, 
@@ -63,9 +85,14 @@ nhóm sử dụng công cụ Wireshark để quan sát trực tiếp hoạt đ�
     \item[\textbullet] \textbf{Thao tác bắt gói:} gửi một câu tiếng Việt có dấu từ Quyên tới Diễm (ví dụ: Xin chào Diễm).
 \end{itemize}
 
-% Chưa chèn hình ảnh.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Message.png}
+    \caption{Nội dung TCP Stream cho thấy khung định danh \texttt{HELLO|...} và khung tin nhắn \texttt{MSG|16|Xin chào Diễm} (16 bytes UTF-8 cho 13 kí tự).}
+    \label{fig:Message}
+\end{figure}
 
-\textbf{Phân tích kỹ thuật:}
+\textbf{Phân tích kĩ thuật:}
 
 \begin{itemize}
     \item[\textbullet] Chuỗi "Xin chào Diễm" có 13 ký tự, nhưng trong chuẩn UTF-8 chữ 'à' chiếm 02 bytes (0xC3 0xA0) và chữ 'ễ' chiếm 03 byte (0xE1 0xBB 0x85), 
@@ -82,9 +109,34 @@ nhóm sử dụng công cụ Wireshark để quan sát trực tiếp hoạt đ�
     \item[\textbullet] \textbf{Thao tác bắt gói:} gửi một tệp bằng \texttt{/send} (hoặc nút \texttt{Send File...}), chờ hoàn tất 100\%, sau đó gõ \texttt{/leave}.
 \end{itemize}
 
-% Chưa chèn hình ảnh.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/File.png}
+    \label{fig:File}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Close_FIN_ACK_1.png}
+    \label{fig:CloseFIN_ACK_1}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Close_ACK_1.png}
+    \label{fig:CloseACK_1}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Close_FIN_ACK_2.png}
+    \label{fig:CloseFIN_ACK_2}
+\end{figure}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/Close_ACK_2.png}
+    \caption{Khung \texttt{FILE|<filename>|<filesize>|} theo sau bởi chuỗi TCP segment dữ liệu và khung \texttt{BYE|} kèm cặp \texttt{[FIN, ACK]} khi rời phòng chat.}
+    \label{fig:CloseACK_2}
+\end{figure}
 
-\textbf{Phân tích kỹ thuật:}
+\textbf{Phân tích kĩ thuật:}
 
 \begin{itemize}
     \item[\textbullet] Gói đầu của quá trình truyền file chứa phần tiêu đề dạng văn bản \texttt{FILE|<tên\_file>|<tổng\_byte>|} 
