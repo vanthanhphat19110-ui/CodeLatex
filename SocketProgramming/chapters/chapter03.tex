@@ -8,13 +8,13 @@ Luồng Broadcaster bật tùy chọn \texttt{SO\_BROADCAST = 1} và phát bản
 
 \begin{itemize}
     \item[\textbullet] \textbf{Định danh peer (\lstinline|peer_id|):} mỗi peer được định danh duy nhất bởi chuỗi \lstinline|<ip>:<tcp_port>| 
-                       (cổng lắng nghe TCP trích từ bản tin HELLO, kết hợp IP nguồn trả về bởi \lstinline|recvfrom()|).
+                       (cổng lắng nghe TCP trích từ bản tin \texttt{HELLO|}, kết hợp IP nguồn trả về bởi \lstinline|recvfrom()|).
                        Nếu cùng một tên người dùng khởi động lại trên cổng TCP khác, \lstinline|upsert_peer()| tự động xóa bản ghi cổng cũ để danh sách luôn sạch.
     \item[\textbullet] \textbf{Lọc gói tin tự phản hồi:} khi phát broadcast, chính máy gửi cũng nhận lại datagram của mình.
                        \lstinline|_handle_packet()| so sánh với \lstinline|get_my_info()| để loại bỏ gói của chính bản thân và bỏ qua các gói sai cấu trúc hoặc không hợp lệ 
                        (status not in ("online", "away"), port ngoài 1..65535).
-    \item[\textbullet] \textbf{Phản hồi tức thời khi đổi trạng thái:} thay vì dùng \lstinline|time.sleep(3.0)| gây trễ, Thread 02 dùng \lstinline|self._wake.wait(self.interval)|. 
-                        Khi người dùng gõ \texttt{/status away}, \lstinline|send_immediate_broadcast()| gọi ; \lstinline|self._wake.set()| giúp gói HELLO mới được phát đi ngay lập tức trong vài mili-giây.
+    \item[\textbullet] \textbf{Phản hồi tức thời khi đổi trạng thái:} thay vì dùng \lstinline|time.sleep(3.0)| gây trễ, thread 02 dùng \lstinline|self._wake.wait(self.interval)|. 
+                        Khi người dùng gõ \texttt{/status away}, \lstinline|send_immediate_broadcast()| gọi ; \lstinline|self._wake.set()| giúp gói \texttt{HELLO|} mới được phát đi ngay lập tức trong vài mili-giây.
     \item[\textbullet] \textbf{Phát hiện mất kết nối (timeout 10 giây):} thread 03 đặt \lstinline|rx.settimeout(0.5)| để không bị treo vĩnh viễn ở \lstinline|recvfrom()|, 
                         mỗi 1.0 giây gọi \lstinline|remove_expired_peers(timeout_sec = 10.0)| kiểm tra \lstinline|now - peer.last_seen > 10.0|. 
                         Các peer quá hạn bị xóa khỏi danh sách và phát thông báo: \texttt{[*] <Name> went offline}.
@@ -22,7 +22,7 @@ Luồng Broadcaster bật tùy chọn \texttt{SO\_BROADCAST = 1} và phát bản
 
 \begin{diagram}[H]
     \centering
-    \includegraphics[width=\textwidth]{images/SequenceDiagramUDPDiscovery.pdf}
+    \includegraphics[width = \textwidth]{images/SequenceDiagramUDPDiscovery.pdf}
     \caption{Luồng UDP Discovery, cập nhật trạng thái tức thời và cơ chế xóa peer sau 10 giây timeout.}
     \label{diag:SequenceDiagramUDPDiscovery}
 \end{diagram}
@@ -45,27 +45,27 @@ và tính độ dài payload tuyệt đối theo số byte UTF-8/byte nhị phâ
 
     \begin{tabularx}{\textwidth}{|
         >{\raggedright\arraybackslash}m{3.0cm}|
-        >{\centering\arraybackslash}m{1.2cm}|
+        >{\centering\arraybackslash}m{1.7cm}|
         >{\raggedright\arraybackslash}m{5.0cm}|
         >{\raggedright\arraybackslash}X|
     }
         \hline
         \multicolumn{1}{|c|}{\textbf{Loại khung}} & 
         \multicolumn{1}{c|}{\textbf{Giao thức}} & 
-        \multicolumn{1}{c|}{\textbf{Cấu trúc khung (Wire Format)}} & 
+        \multicolumn{1}{c|}{\textbf{Cấu trúc khung}} & 
         \multicolumn{1}{c|}{\textbf{Mục đích và quy tắc xử lý}} \\
         \hline
         
         \textbf{UDP Presence} & 
         UDP & 
         \texttt{HELLO|\allowbreak<name>|\allowbreak<tcp\_port>|\allowbreak<status>} & 
-        Quảng bá định kỳ 03s trên cổng \texttt{9999}. Ký tự \texttt{|} trong tên được lọc/thay bằng \texttt{\_}. \\
+        Quảng bá định kì 03 giây trên cổng 9999. Kí tự | trong tên được lọc/thay bằng \_. \\
         \hline
         
         \textbf{TCP Handshake} & 
         TCP & 
         \texttt{HELLO|\allowbreak<name>|\allowbreak<tcp\_port>|\allowbreak<status>|} & 
-        Gửi \textbf{ngay sau \texttt{sock.connect()}} để bên nhận biết chính xác cổng TCP lắng nghe của bên gửi và gắn lại đúng \texttt{peer\_id} (khắc phục lỗi trùng IP khi chạy nhiều peer trên 1 máy). \\
+        Gửi \textbf{ngay sau \texttt{sock.connect()}} để bên nhận biết chính xác cổng TCP lắng nghe của bên gửi và gắn lại đúng \texttt{peer\_id} (khắc phục lỗi trùng IP khi chạy nhiều peer trên 01 máy). \\
         \hline
         
         \textbf{TCP Chat} & 
@@ -77,7 +77,7 @@ và tính độ dài payload tuyệt đối theo số byte UTF-8/byte nhị phâ
         \textbf{TCP File} & 
         TCP & 
         \texttt{FILE|\allowbreak<filename>|\allowbreak<size\_in\_bytes>|\allowbreak<raw bytes>} & 
-        Tên file được rút gọn bằng \texttt{os.path.basename()} (chống Path Traversal) và thay \texttt{|} bằng \texttt{\_}. Đọc phần thân theo từng chunk \texttt{64 KB} bằng \texttt{recv\_exact()}. \\
+        Tên file được rút gọn bằng \texttt{os.path.basename()} (chống Path Traversal) và thay | bằng \_. Đọc phần thân theo từng chunk \texttt{64 KB} bằng \texttt{recv\_exact()}. \\
         \hline
         
         \textbf{TCP Disconnect} & 
@@ -97,7 +97,7 @@ Hai hàm lõi bảo đảm không bao giờ đọc lấn payload hoặc đọc t
 Khi một người dùng đang trò chuyện với đối tác hiện tại (\texttt{active\_chat}), 
 hệ thống không đóng các kết nối TCP tới những peer khác trừ khi người dùng chủ động gõ \texttt{/leave} hoặc \texttt{/quit}. 
 Nhờ vậy, tin nhắn đến từ các peer khác vẫn được thread 05 tương ứng tiếp nhận, lưu vào \lstinline|SharedState._histories[peer_id]|, 
-tự động tăng \lstinline|unread_counts[peer_id]|, phát thông báo: \texttt{[*] New message from <Tên> (<n> unread).} 
+tự động tăng \lstinline|unread_counts[peer_id]|, phát thông báo: \texttt{[*] New message from <name> (<n> unread)} 
 và hiển thị badge đỏ trên sidebar mà không làm lẫn nội dung phòng chat hiện tại.
 
 \begin{diagram}[H]
@@ -113,7 +113,7 @@ Cơ chế bảo toàn dữ liệu và xóa file lỗi (Partial File Cleanup) tro
                        và tự động thêm hậu tố (1), (2),\dots nếu tệp cùng tên đã tồn tại trong \texttt{downloads/} để không ghi đè dữ liệu cũ.
     \item[\textbullet] Khi nhận từng chunk 64 KB, nếu peer bên gửi bị tắt đột ngột hoặc đứt mạng giữa chừng, 
                        \lstinline|recv_exact()| ném \texttt{ConnectionError}. 
-                       Khối except lập tức xóa sạch tệp dở dang trên đĩa và báo \texttt{percentage = -1} 
+                       Khối \texttt{except} lập tức xóa sạch tệp dở dang trên đĩa và báo \texttt{percentage = -1} 
                        để giao diện chuyển thanh tiến độ sang trạng thái failed:
                        \lstinputlisting{code/Code030301.py}
 \end{itemize}
