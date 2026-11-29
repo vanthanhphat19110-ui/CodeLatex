@@ -1,0 +1,27 @@
+\section{Tổng quan dự án và phân tích yêu cầu.}
+
+\subsection{Bối cảnh và mục tiêu đề tài.}
+Trong mạng cục bộ (LAN/Wi-Fi), nhu cầu trao đổi tin nhắn nhanh và chia sẻ tệp tin trực tiếp giữa các máy tính 
+mà không phụ thuộc vào máy chủ trung tâm (central server) hay kết nối Internet là một bài toán điển hình của lập trình mạng. 
+Đồ án Socket Programming được xây dựng theo kiến trúc ngang hàng (Peer-to-Peer hay P2P): mọi nút mạng đều chạy cùng một chương trình, 
+đồng thời đóng vai trò client (chủ động phát quảng bá UDP và mở kết nối TCP đi) lẫn server (lắng nghe quảng bá UDP và chấp nhận kết nối TCP đến).
+Điểm cốt lõi của đề tài là khai thác đồng thời cả hai giao thức tầng vận chuyển bằng API socket gốc của ngôn ngữ lập trình (socket trong thư viện chuẩn Python), 
+phát huy đúng ưu thế của từng giao thức:
+
+\begin{itemize}
+    \item[\textbullet] UDP (User Datagram Protocol, cổng mặc định là 9999): nhẹ, không cần thiết lập kết nối, hỗ trợ quảng bá (UDP Broadcast), 
+                       rất phù hợp cho cơ chế tự động khám phá người dùng (Peer Discovery) và đồng bộ trạng thái (online/away) định kì mỗi 03 giây. 
+                       Nếu mất một gói datagram đơn lẻ thì gói kế tiếp sẽ tự động bổ sung mà không ảnh hưởng tới hệ thống.
+    \item[\textbullet] TCP (Transmission Control Protocol, cổng mặc định là 5000): hướng kết nối, đảm bảo truyền tin cậy, đúng thứ tự, 
+                       không mất mát dữ liệu nhờ cơ chế xác nhận (ACK) và truyền lại, phù hợp tuyệt đối cho nhắn tin chat P2P và truyền tệp tin nhị phân (File Transfer), 
+                       nơi mọi byte dữ liệu đều phải nguyên vẹn.
+\end{itemize}
+
+\subsection{Đối chiếu yêu cầu đề bài và tiêu chí đánh giá.}
+% Chưa chèn bảng.
+
+\subsection{Quy trình cộng tác và hợp đồng giao diện (Interface Contract).}
+Để ba thành viên phát triển song song trong hai tuần mà không phát sinh xung đột mã nguồn (Merge Conflict), 
+nhóm đã thống nhất trước bộ khung giao diện hàm (Interface Contract) trong \texttt{docs/overview.md} và tách biệt ranh giới thư mục (core/, network/, ui/). 
+Mỗi thành viên làm việc trên nhánh Git riêng (feat/a-udp-discovery, feat/b-tcp-framing, feat/c-pyside6-ui), kiểm chứng độc lập bằng script mock (\texttt{tests/mock\_a\_discovery.py}, \texttt{tests/mock\_b\_protocol.py}, \texttt{tests/mock\_c\_ui.py}), 
+sau đó hợp nhất về nhánh main và thực hiện kiểm thử tích hợp end-to-end.

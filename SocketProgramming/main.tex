@@ -1,0 +1,37 @@
+\documentclass[a4paper, 12pt]{article}
+
+% Nạp toàn bộ cấu hình.
+\input{packages.tex}
+
+\begin{document}
+
+    % 01. Trang bìa.
+    \input{chapters/cover.tex}
+
+    % Giãn cách dòng 1.5pt
+    \onehalfspacing
+
+    % 02. Mục lục tự động.
+    \tableofcontents
+    \newpage % bắt đầu trang mới.
+
+    % 03. Nội dung các chương của báo cáo.
+    \input{chapters/chapter01.tex}
+    \input{chapters/chapter02.tex}
+    \input{chapters/chapter03.tex}
+    \input{chapters/chapter04.tex}
+    \input{chapters/chapter05.tex}
+    \input{chapters/chapter06.tex}
+    \input{chapters/chapter07.tex}
+    \input{chapters/chapter08.tex}
+    \input{chapters/chapter09.tex}
+
+    % 04. Bảng phân công nhiệm vụ.
+    \input{chapters/tasktable.tex}
+
+    % 05. Tài liệu tham khảo.
+    \newpage % bắt đầu trang mới.
+    \nocite{*}
+    \printbibliography[heading = bibintoc, title = {Tài liệu tham khảo.}]
+    
+\end{document}

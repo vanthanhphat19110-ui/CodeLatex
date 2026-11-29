@@ -1,0 +1,251 @@
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+% Do not modify the above lines!
+%
+% This is an auxiliary file used by the 'biblatex' package.
+% This file may safely be deleted. It will be recreated by
+% biber as required.
+%
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error
+     {Missing 'biblatex' package}
+     {The bibliography requires the 'biblatex' package.}
+      \aftergroup\endinput}
+  {}
+\endgroup
+
+
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{Beej}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=126d1caf8cb9c7de89e2a63b8764c301}{%
+           family={Hall},
+           familyi={H\bibinitperiod},
+           given={Brian\bibnamedelimb Beej\bibnamedelima Jorgensen},
+           giveni={B\bibinitperiod\bibinitdelim B\bibinitperiod\bibinitdelim J\bibinitperiod}}}%
+      }
+      \strng{namehash}{126d1caf8cb9c7de89e2a63b8764c301}
+      \strng{fullhash}{126d1caf8cb9c7de89e2a63b8764c301}
+      \strng{fullhashraw}{126d1caf8cb9c7de89e2a63b8764c301}
+      \strng{bibnamehash}{126d1caf8cb9c7de89e2a63b8764c301}
+      \strng{authorbibnamehash}{126d1caf8cb9c7de89e2a63b8764c301}
+      \strng{authornamehash}{126d1caf8cb9c7de89e2a63b8764c301}
+      \strng{authorfullhash}{126d1caf8cb9c7de89e2a63b8764c301}
+      \strng{authorfullhashraw}{126d1caf8cb9c7de89e2a63b8764c301}
+      \field{sortinit}{2}
+      \field{sortinithash}{8b555b3791beccb63322c22f3320aa9a}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Beej's Guide to Network Programming}
+      \field{urlday}{29}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://beej.us/guide/bgnet/
+      \endverb
+      \verb{url}
+      \verb https://beej.us/guide/bgnet/
+      \endverb
+    \endentry
+    \entry{PythonSoftwareFoundation-Socket}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=c7b5508dc5e59a2846d22617276cc27c}{%
+           family={PythonSoftwareFoundation},
+           familyi={P\bibinitperiod}}}%
+      }
+      \strng{namehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{fullhash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{fullhashraw}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{bibnamehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authorbibnamehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authornamehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authorfullhash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authorfullhashraw}{c7b5508dc5e59a2846d22617276cc27c}
+      \field{extraname}{1}
+      \field{sortinit}{3}
+      \field{sortinithash}{ad6fe7482ffbd7b9f99c9e8b5dccd3d7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{socket — Low-level networking interface (Python 3 Documentation)}
+      \field{urlday}{29}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://docs.python.org/3/library/socket.html
+      \endverb
+      \verb{url}
+      \verb https://docs.python.org/3/library/socket.html
+      \endverb
+    \endentry
+    \entry{PythonSoftwareFoundation-Threading}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=c7b5508dc5e59a2846d22617276cc27c}{%
+           family={PythonSoftwareFoundation},
+           familyi={P\bibinitperiod}}}%
+      }
+      \strng{namehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{fullhash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{fullhashraw}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{bibnamehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authorbibnamehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authornamehash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authorfullhash}{c7b5508dc5e59a2846d22617276cc27c}
+      \strng{authorfullhashraw}{c7b5508dc5e59a2846d22617276cc27c}
+      \field{extraname}{2}
+      \field{sortinit}{4}
+      \field{sortinithash}{9381316451d1b9788675a07e972a12a7}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{threading — Thread-based parallelism (Python 3 Documentation)}
+      \field{urlday}{29}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://docs.python.org/3/library/threading.html
+      \endverb
+      \verb{url}
+      \verb https://docs.python.org/3/library/threading.html
+      \endverb
+    \endentry
+    \entry{J.Postel}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=15cd9ef2525b412c4c5db26870522c6b}{%
+           family={J.Postel},
+           familyi={J\bibinitperiod}}}%
+      }
+      \strng{namehash}{15cd9ef2525b412c4c5db26870522c6b}
+      \strng{fullhash}{15cd9ef2525b412c4c5db26870522c6b}
+      \strng{fullhashraw}{15cd9ef2525b412c4c5db26870522c6b}
+      \strng{bibnamehash}{15cd9ef2525b412c4c5db26870522c6b}
+      \strng{authorbibnamehash}{15cd9ef2525b412c4c5db26870522c6b}
+      \strng{authornamehash}{15cd9ef2525b412c4c5db26870522c6b}
+      \strng{authorfullhash}{15cd9ef2525b412c4c5db26870522c6b}
+      \strng{authorfullhashraw}{15cd9ef2525b412c4c5db26870522c6b}
+      \field{sortinit}{5}
+      \field{sortinithash}{20e9b4b0b173788c5dace24730f47d8c}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{day}{28}
+      \field{month}{8}
+      \field{title}{RFC 768 - User Datagram Protocol (UDP)}
+      \field{urlday}{29}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{year}{1980}
+      \field{dateera}{ce}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://www.rfc-editor.org/info/rfc768/
+      \endverb
+      \verb{url}
+      \verb https://www.rfc-editor.org/info/rfc768/
+      \endverb
+    \endentry
+    \entry{W.Eddy}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=31ab4eaf1e8d8e23845ced046d7bccc5}{%
+           family={W.Eddy},
+           familyi={W\bibinitperiod}}}%
+      }
+      \strng{namehash}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \strng{fullhash}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \strng{fullhashraw}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \strng{bibnamehash}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \strng{authorbibnamehash}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \strng{authornamehash}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \strng{authorfullhash}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \strng{authorfullhashraw}{31ab4eaf1e8d8e23845ced046d7bccc5}
+      \field{sortinit}{6}
+      \field{sortinithash}{b33bc299efb3c36abec520a4c896a66d}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{RFC 9293 - Transmission Control Protocol (TCP)}
+      \field{urlday}{29}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{year}{2022}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://www.rfc-editor.org/info/rfc9293/
+      \endverb
+      \verb{url}
+      \verb https://www.rfc-editor.org/info/rfc9293/
+      \endverb
+    \endentry
+    \entry{TheQtCompany}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=8fdd00b7aac42271736575410d6a2219}{%
+           family={TheQtCompany},
+           familyi={T\bibinitperiod}}}%
+      }
+      \strng{namehash}{8fdd00b7aac42271736575410d6a2219}
+      \strng{fullhash}{8fdd00b7aac42271736575410d6a2219}
+      \strng{fullhashraw}{8fdd00b7aac42271736575410d6a2219}
+      \strng{bibnamehash}{8fdd00b7aac42271736575410d6a2219}
+      \strng{authorbibnamehash}{8fdd00b7aac42271736575410d6a2219}
+      \strng{authornamehash}{8fdd00b7aac42271736575410d6a2219}
+      \strng{authorfullhash}{8fdd00b7aac42271736575410d6a2219}
+      \strng{authorfullhashraw}{8fdd00b7aac42271736575410d6a2219}
+      \field{sortinit}{7}
+      \field{sortinithash}{108d0be1b1bee9773a1173443802c0a3}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Qt for Python (PySide6) Documentation - Signals \& Slots and Threading Basics}
+      \field{urlday}{29}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://doc.qt.io/qtforpython-6/
+      \endverb
+      \verb{url}
+      \verb https://doc.qt.io/qtforpython-6/
+      \endverb
+    \endentry
+    \entry{WiresharkFoundation}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=2fa23f7afc106fc67fe3cbc91011e0e5}{%
+           family={WiresharkFoundation},
+           familyi={W\bibinitperiod}}}%
+      }
+      \strng{namehash}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \strng{fullhash}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \strng{fullhashraw}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \strng{bibnamehash}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \strng{authorbibnamehash}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \strng{authornamehash}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \strng{authorfullhash}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \strng{authorfullhashraw}{2fa23f7afc106fc67fe3cbc91011e0e5}
+      \field{sortinit}{8}
+      \field{sortinithash}{a231b008ebf0ecbe0b4d96dcc159445f}
+      \field{labelnamesource}{author}
+      \field{labeltitlesource}{title}
+      \field{title}{Wireshark User's Guide - Capture and Display Filters}
+      \field{urlday}{29}
+      \field{urlmonth}{11}
+      \field{urlyear}{2026}
+      \field{urldateera}{ce}
+      \true{nocite}
+      \verb{urlraw}
+      \verb https://www.wireshark.org/docs/wsug_html_chunked/
+      \endverb
+      \verb{url}
+      \verb https://www.wireshark.org/docs/wsug_html_chunked/
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+

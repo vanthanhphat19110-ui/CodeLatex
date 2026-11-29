@@ -1,0 +1,56 @@
+\section{Thiết kế giao thức tầng ứng dụng và cơ chế đóng khung.}
+
+\subsection{Giao thức khám phá người dùng và trạng thái thông qua UDP (\texttt{core/udp\_discovery.py})}
+Mỗi peer lắng nghe trên cùng một cổng UDP 9999 (cấu hình \texttt{SO\_REUSEADDR = 1}, bổ sung \texttt{SO\_REUSEPORT} 
+trên hệ điều hành hỗ trợ để nhiều tiến trình có thể cùng chạy trên 01 máy) và gắn địa chỉ \lstinline|("", udp_port)|. 
+Luồng Broadcaster bật tùy chọn \texttt{SO\_BROADCAST = 1} và phát bản tin văn bản UTF-8 một datagram duy nhất:
+\lstinputlisting{code/Example0301.txt}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Định danh peer (\lstinline|peer_id|):} mỗi peer được định danh duy nhất bởi chuỗi \lstinline|<ip>:<tcp_port>| 
+                       (cổng lắng nghe TCP trích từ bản tin HELLO, kết hợp IP nguồn trả về bởi \lstinline|recvfrom()|).
+                       Nếu cùng một tên người dùng khởi động lại trên cổng TCP khác, \lstinline|upsert_peer()| tự động xóa bản ghi cổng cũ để danh sách luôn sạch.
+    \item[\textbullet] \textbf{Lọc gói tin tự phản hồi:} khi phát broadcast, chính máy gửi cũng nhận lại datagram của mình.
+                       \lstinline|_handle_packet()| so sánh với \lstinline|get_my_info()| để loại bỏ gói của chính bản thân và bỏ qua các gói sai cấu trúc hoặc không hợp lệ 
+                       (status not in ("online", "away"), port ngoài 1..65535).
+    \item[\textbullet] \textbf{Phản hồi tức thời khi đổi trạng thái:} thay vì dùng \lstinline|time.sleep(3.0)| gây trễ, Thread 02 dùng \lstinline|self._wake.wait(self.interval)|. 
+                        Khi người dùng gõ \texttt{/status away}, \lstinline|send_immediate_broadcast()| gọi ; \lstinline|self._wake.set()| giúp gói HELLO mới được phát đi ngay lập tức trong vài mili-giây.
+    \item[\textbullet] \textbf{Phát hiện mất kết nối (timeout 10 giây):} thread 03 đặt \lstinline|rx.settimeout(0.5)| để không bị treo vĩnh viễn ở \lstinline|recvfrom()|, 
+                        mỗi 1.0 giây gọi \lstinline|remove_expired_peers(timeout_sec = 10.0)| kiểm tra \lstinline|now - peer.last_seen > 10.0|. 
+                        Các peer quá hạn bị xóa khỏi danh sách và phát thông báo: \texttt{[*] <Name> went offline}.
+\end{itemize}
+
+% Chưa chèn sơ đồ.
+
+\subsection{Giao thức đóng khung trên dòng byte TCP (\texttt{network/protocol.py})}
+Khác với UDP truyền theo từng datagram độc lập, 
+TCP cung cấp một dòng byte liên tục (byte stream) không có ranh giới gói tin.
+Hai lệnh \lstinline|send()| liên tiếp có thể bị tầng vận chuyển gộp vào một segment (TCP coalescing/dính gói).
+Ngược lại, một tin nhắn lớn hoặc một file có thể bị tách thành nhiều lần \lstinline|recv()| (fragmentation/cắt gói). 
+Đặc biệt, với tiếng Việt UTF-8 (một ký tự có thể chiếm 2-4 byte), dùng độ dài ký tự \lstinline|len(text)| 
+sẽ gây đọc thiếu byte và làm lệch toàn bộ khung tin phía sau.
+Để giải quyết triệt để, nhóm thiết kế bộ 04 khung tin tầng ứng dụng phân tách header bằng dấu | 
+và tính độ dài payload tuyệt đối theo số byte UTF-8/byte nhị phân:
+% Chưa chèn bảng.
+
+Hai hàm lõi bảo đảm không bao giờ đọc lấn payload hoặc đọc thiếu byte trong \texttt{network/protocol.py}:
+\lstinputlisting{code/Code030201.py}
+
+\subsection{Luồng chat đa peer, bộ đếm unread và truyền file bất đồng bộ.}
+Khi một người dùng đang trò chuyện với đối tác hiện tại (\texttt{active\_chat}), 
+hệ thống không đóng các kết nối TCP tới những peer khác trừ khi người dùng chủ động gõ \texttt{/leave} hoặc \texttt{/quit}. 
+Nhờ vậy, tin nhắn đến từ các peer khác vẫn được thread 05 tương ứng tiếp nhận, lưu vào \lstinline|SharedState._histories[peer_id]|, 
+tự động tăng \lstinline|unread_counts[peer_id]|, phát thông báo: \texttt{[*] New message from <Tên> (<n> unread).} 
+và hiển thị badge đỏ trên sidebar mà không làm lẫn nội dung phòng chat hiện tại.
+% Chưa chèn sơ đồ.
+
+Cơ chế bảo toàn dữ liệu và xóa file lỗi (Partial File Cleanup) trong \texttt{network/file\_transfer.py}:
+\begin{itemize}
+    \item[\textbullet] Trước khi lưu, \lstinline|_get_unique_save_path()| rút gọn tên bằng \lstinline|os.path.basename()| 
+                       và tự động thêm hậu tố (1), (2),\dots nếu tệp cùng tên đã tồn tại trong \texttt{downloads/} để không ghi đè dữ liệu cũ.
+    \item[\textbullet] Khi nhận từng chunk 64 KB, nếu peer bên gửi bị tắt đột ngột hoặc đứt mạng giữa chừng, 
+                       \lstinline|recv_exact()| ném \texttt{ConnectionError}. 
+                       Khối except lập tức xóa sạch tệp dở dang trên đĩa và báo \texttt{percentage = -1} 
+                       để giao diện chuyển thanh tiến độ sang trạng thái failed:
+                       \lstinputlisting{code/Code030301.py}
+\end{itemize}

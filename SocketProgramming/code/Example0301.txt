@@ -1,0 +1,2 @@
+HELLO|<name>|<tcp_port>|<status>
+Example: HELLO|Quyen|5001|online

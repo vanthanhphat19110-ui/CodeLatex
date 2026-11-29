@@ -1,0 +1,42 @@
+\section{Thiết kế giao diện PySide6 và bộ phân tích lệnh.}
+
+\subsection{Giải quyết bài toán "Typing While Messages Arrive".}
+Đề bài nhấn mạnh một yêu cầu trải nghiệm quan trọng, đó là: 
+Khi người dùng đang gõ dở tin nhắn, tin nhắn đến từ mạng không được làm vỡ chữ, ghi đè hay làm nhảy con trỏ. 
+Thay vì phải mô phỏng hai vùng trên cùng một dòng console bằng mã thoát ANSI (\textbackslash{}r\textbackslash{}033[K|), 
+nhóm xây dựng giao diện đồ họa bằng PySide6 (\texttt{ui/main\_window.py}) kết hợp đầy đủ sức mạnh của giao diện dòng lệnh:
+
+\begin{enumerate}
+    \item \textbf{Tách biệt vật lý hai vùng điều khiển:} 
+           Khung lịch sử trò chuyện là một QTextEdit chỉ đọc (\lstinline|setReadOnly(True)|, 
+           giới hạn \texttt{MAX\_CHAT\_BLOCKS = 5000} để ổn định RAM), hoàn toàn tách biệt với ô nhập liệu \texttt{HistoryLineEdit} 
+           (kế thừa QLineEdit, hỗ trợ phím mũi tên ↑/↓ gọi lại tối đa 100 lệnh/tin nhắn cũ và bảo lưu bản nháp đang gõ dở).
+    \item \textbf{Cập nhật thông minh không giành focus:} 
+           Khi tin nhắn đến qua AppSignals, \lstinline|_append_html()| chỉ ghi HTML vào QTextEdit 
+           (và chỉ tự động cuộn xuống cuối nếu người dùng đang ở cuối khung chat, tránh giật màn hình khi đang kéo lên đọc tin cũ), 
+           tuyệt đối không chạm tới nội dung, vị trí con trỏ hay trạng thái focus của \texttt{message\_input}.
+\end{enumerate}
+
+\subsection{Đồng bộ hai chiều chuột và lệnh thông qua CommandParser.}
+Mọi tương tác trên giao diện (dù là gõ phím hay bấm chuột) đều đi qua duy nhất một cổng điều phối là \lstinline|CommandParser.handle_user_input()|, 
+bảo đảm hành vi nhất quán 100%:
+
+\begin{itemize}
+    \item[\textbullet] Click một peer trên sidebar → phát lệnh \texttt{/chat <peer\_id>}.
+    \item[\textbullet] Bấm nút \texttt{Send File...} → mở \texttt{QFileDialog} rồi phát lệnh \texttt{/send "<filepath>"}.
+    \item[\textbullet] Đổi \texttt{QComboBox} trạng thái → phát lệnh \texttt{/status <online|away>}.
+                       Ngược lại, gõ lệnh \texttt{/status} sẽ phát tín hiệu \texttt{my\_status\_changed} cập nhật lại \texttt{QComboBox}, 
+                       được bảo vệ bởi cờ \texttt{\_syncing\_status} chống lặp sự kiện).
+    \item[\textbullet] Bấm nút \texttt{Leave} → phát lệnh \texttt{/leave}.
+\end{itemize}
+
+% Chưa chèn sơ đồ.
+
+\subsection{Tổng hợp 07 lệnh slash command và trực quan hóa giao diện.}
+% Chưa chèn bảng.
+Ngoài ra, MainWindow duy trì tập \texttt{\_rendered\_message\_ids} để tránh vẽ trùng lặp một tin nhắn khi tín hiệu từ hàng đợi \texttt{QueuedConnection} 
+đến sát thời điểm vừa chuyển cuộc trò chuyện, đồng thời quản lý từ điển \lstinline|_transfers[(peer_id, filename)]| cho phép thanh \texttt{QProgressBar} theo dõi 
+đồng thời nhiều lượt truyền file (hiển thị hậu tố (+k more) và tự ẩn sau 02 giây kể từ khi lượt cuối đạt 100\% Done).
+
+\subsection{Minh họa giao diện ứng dụng.}
+% Chưa chèn ảnh.
