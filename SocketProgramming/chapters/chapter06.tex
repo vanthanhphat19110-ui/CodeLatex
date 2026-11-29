@@ -1,96 +1,148 @@
-\section{Các khó khăn gặp phải và giải pháp khắc phục.}
-Trong quá trình triển khai từng phân hệ và tích hợp tổng thể (đặc biệt được ghi nhận rõ qua các bản vá ở commit tích hợp cuối), 
-nhóm đã gặp và xử lý dứt điểm 08 vấn đề kĩ thuật thực tế.
+\section{Kết quả kiểm thử và đánh giá.}
 
-\subsection{Nhận diện sai peer trên kết nối TCP đến do ephemeral port (khi chạy nhiều peer cùng IP).}
+\subsection{Môi trường kiểm thử.}
 
 \begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:} khi peer A (127.0.0.1:5001) gọi \lstinline|connect()| tới peer B (127.0.0.1:5002), 
-                        hàm \lstinline|accept()| phía B nhận được địa chỉ nguồn là (127.0.0.1, <cổng\_ngẫu\_nhiên>), không phải cổng lắng nghe 5001. 
-                        Nếu có 03 peers (\texttt{Quyen}, \texttt{Diem}, \texttt{Phat}) chạy trên cùng một máy tính (cùng IP 127.0.0.1), 
-                        việc tra ngược theo IP trong \lstinline|_resolve_peer_from_ip()| có thể gắn nhầm kết nối của Phát thành Quyên, gây sai tên người gửi và sai bộ đếm unread.
-    \item[\textbullet] \textbf{Giải pháp:} bổ sung khung định danh TCP \texttt{HELLO|<name>|<tcp\_port>|<status>|}
-                        (encode\_tcp\_hello) gửi ngay sau khi \lstinline|sock.connect()| thành công. Ở đầu nhận (\lstinline|_receiver_loop|), 
-                        ngay khi đọc khung \texttt{HELLO}, \texttt{TCPConnectionManager} gọi \lstinline|_rebind_connection_peer_id()| 
-                        để chuyển ánh xạ socket và send\_lock từ peer\_id tạm sang đúng \texttt{<remote\_ip>:<hello\_port>}.
+    \item[\textbullet] \textbf{Hệ điều hành:} Windows (64-bit).
+    \item[\textbullet] \textbf{Trình thông dịch và thư viện:} Python 3.15.2 (.venv), PySide6 6.12.0
+    \item[\textbullet] \textbf{Các chế độ kiểm thử đã thực hiện:} kiểm thử cú pháp toàn dự án (py\_compile), kiểm thử đơn vị/thành phần tự động cho từng phân hệ A/B/C, 
+                        kiểm thử tích hợp 03 peers trên cùng một máy (127.255.255.255) và kiểm thử thực tế trên hai máy tính qua mạng LAN/Wi-Fi.
 \end{itemize}
 
-\lstinputlisting{code/Code060101.py}
+\subsection{Kết quả kiểm thử tự động.}
+Toàn bộ lệnh dưới đây được thực thi thực tế trên phiên bản mã nguồn hợp nhất cuối cùng:
 
-\subsection{Dính gói/cắt gói TCP và sai lệch độ dài tiếng Việt UTF-8.}
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.35}
+    \setlength{\tabcolsep}{4pt}
+    \footnotesize
 
-\begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:} gọi \lstinline|sock.recv(4096)| trực tiếp thường nhận nửa khung tin hoặc gộp nhiều tin nhắn liên tiếp vào một buffer; 
-                        nếu tính độ dài khung \texttt{MSG|} bằng \lstinline|len(text)| thay vì độ dài byte UTF-8, 
-                        tin nhắn tiếng Việt có dấu hoặc emoji sẽ bị đọc thiếu byte cuối và làm hỏng header của tin kế tiếp.
-    \item[\textbullet] \textbf{Giải pháp:} chuẩn hóa mọi độ dài trường trong \texttt{network/protocol.py} theo số byte (\lstinline|len(text.encode("utf-8"))|), 
-                        tách header bằng \lstinline|_read_until_delimiter()| đọc từng byte (giới hạn \texttt{MAX\_HEADER\_FIELD\_BYTES = 4096} chống dữ liệu rác gây tràn bộ nhớ) 
-                        và dùng vòng lặp \lstinline|recv_exact()| bảo đảm đọc đủ chính xác số byte yêu cầu.
-\end{itemize}
+    \begin{tabularx}{\textwidth}{|
+        c|
+        >{\raggedright\arraybackslash}m{5.0cm}|
+        >{\raggedright\arraybackslash}X|
+        >{\centering\arraybackslash}m{2.7cm}|
+    }
+        \hline
+        \textbf{STT} & 
+        \multicolumn{1}{c|}{\textbf{Lệnh thực thi}} & 
+        \multicolumn{1}{c|}{\textbf{Phạm vi xác minh}} & 
+        \multicolumn{1}{c|}{\textbf{Kết quả thực tế}} \\
+        \hline
+        
+        01 & 
+        \textbf{Biên dịch cú pháp toàn bộ 13 tệp Python}\newline
+        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m py\_compile main.py core\textbackslash*.py network\textbackslash*.py ui\textbackslash*.py tests\textbackslash*.py} & 
+        Kiểm tra lỗi cú pháp trên toàn bộ 03 phân hệ và kịch bản test. & 
+        \textbf{PASS}\newline (exit code \texttt{0}) \\
+        \hline
+        
+        02 & 
+        \textbf{Phân hệ A -- UDP, SharedState}\newline
+        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m tests.mock\_a\_discovery --selftest} & 
+        10 kiểm thử \texttt{SharedState} (\texttt{upsert}, sắp xếp tên, \texttt{find\_peer} theo số/tên/\texttt{peer\_id}, đổi cổng cùng tên, \texttt{unread}, \texttt{remove\_expired\_peers}) + 07 kiểm thử UDP Loopback Broadcast thật (\texttt{127.255.255.255:9999}: phát hiện hai chiều, tự lọc chính mình, lan truyền \texttt{away} tức thì, timeout tự xóa peer). & 
+        \textbf{17/17 PASS}\newline (\texttt{ALL PASSED}, exit code \texttt{0}) \\
+        \hline
+        
+        03 & 
+        \textbf{Phân hệ B -- Protocol, TCP, File}\newline
+        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m tests.mock\_b\_protocol} & 
+        (1) Bóc tách 03 khung \texttt{MSG|} (tiếng Việt UTF-8 + emoji), \texttt{FILE|} (lọc \texttt{|}), \texttt{BYE|} bắn dính liền trên 01 TCP stream; (2) Gửi song song 50 tin nhắn + file nhị phân ngẫu nhiên \texttt{01 MB} (\texttt{1,048,576 bytes}) giữa 02 \texttt{TCPConnectionManager} thật; (3) Ngắt kết nối ngang khi file \texttt{5 MB} mới truyền \texttt{100 KB} $\rightarrow$ tự xóa \texttt{corrupted\_video.mp4}. & 
+        \textbf{3/3 kịch bản PASS}\newline (50/50 tin nhắn, 100\% khớp byte file, xóa sạch file lỗi, exit code \texttt{0}) \\
+        \hline
+        
+        04 & 
+        \textbf{Phân hệ C -- PySide6 GUI, Parser}\newline
+        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m tests.mock\_c\_ui --selftest} & 
+        Chạy headless (\texttt{QT\_QPA\_PLATFORM=offscreen}): Sidebar 4 peer \& badge \texttt{unread}, \textbf{giữ nguyên chữ \texttt{"you can che" @ vị trí con trỏ 7} khi 20 tin nhắn đổ về từ luồng nền}, đủ 7 slash command, đồng bộ chuột $\leftrightarrow$ lệnh, \texttt{QProgressBar} chạy tới \texttt{100\% Done} và tự ẩn, bẫy lỗi lệnh/file/mạng và \texttt{shutdown()} đúng 1 lần. & 
+        \textbf{33/33 PASS}\newline (exit code \texttt{0}) \\
+        \hline
+    \end{tabularx}
+    \caption{Kết quả chạy thực tế các bộ kiểm thử tự động trên mã nguồn hợp nhất.}
+    \label{tab:automated_tests}
+\end{table}
 
-\subsection{Xung đột ghi socket đồng thời và file rác khi đứt Kết nối giữa chừng.}
+\subsection{Kết quả kiểm thử tích hợp end-to-end.}
+Nhóm đã kiểm chứng đầy đủ 08 nhóm kịch bản tích hợp được đặc tả đề bài:
 
-\begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:} khi thread 06 gửi file đồng thời với thread 01 gửi tin nhắn chat hoặc \texttt{BYE|} trên cùng socket TCP, 
-                        các byte của hai khung có thể bị trộn lẫn nhau. Ngoài ra, nếu bên gửi tắt đột ngột khi mới truyền 30\% file, 
-                        phía nhận sẽ để lại một tệp bị hỏng trong thư mục \texttt{downloads/}.
-    \item[\textbullet] \textbf{Giải pháp:} gắn một \lstinline|threading.Lock| riêng (\lstinline|_send_locks[peer_id]|) cho mỗi peer để tuần tự hóa thao tác ghi vào socket; 
-                        ở đầu nhận \lstinline|receive_file_stream()|, bọc quá trình ghi đĩa trong \lstinline|try ... except| để lập tức gọi \lstinline|os.remove(save_path)| 
-                        xóa sạch partial file và phát \lstinline|file_progress_updated(..., -1)| báo trạng thái lỗi lên GUI.
-\end{itemize}
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.35}
+    \setlength{\tabcolsep}{4pt}
+    \footnotesize
 
-\subsection{Khác biệt chữ ký khởi tạo và thuộc tính khi tích hợp ba phân hệ.}
-
-\begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:} khi ghép nhánh Thành viên A và Thành viên C, \texttt{main.py} khởi tạo \lstinline|UDPDiscoveryService(shared_state=..., broadcast_ip=...)| theo khung ban đầu, 
-                        trong khi bản cài đặt của Thành viên A đặt tên tham số là \texttt{state} và \texttt{broadcast\_addr}; 
-                        một số kiểm thử cũng truy cập thuộc tính công khai của \texttt{SharedState}.
-    \item[\textbullet] \textbf{Giải pháp:} bổ sung bộ tham số tương thích cả hai quy ước trong \lstinline|UDPDiscoveryService.__init__| (state/shared\_state và broadcast\_addr/broadcast\_ip) cùng các @property tương thích trên \texttt{SharedState}, 
-                        giúp toàn bộ hệ thống và cả ba bộ kiểm thử chạy trơn tru mà không phá vỡ mã của thành viên nào.
-\end{itemize}
-
-\subsection{Crash Internal C++ object (QListWidgetItem) already deleted khi Click Sidebar.}
-
-\begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:} khi người dùng click vào một dòng trên \texttt{QListWidget}, slot \texttt{itemClicked} gọi \texttt{/chat} → kích hoạt \lstinline|on_peer_list_updated()| → gọi \lstinline|peer_list_widget.clear()| 
-                        xóa toàn bộ item cũ ngay trong lúc Qt C++ vẫn đang hoàn tất chuỗi sự kiện chuột trên chính \texttt{QListWidgetItem} đó, dẫn đến crash ứng dụng.
-    \item[\textbullet] \textbf{Giải pháp:} hoãn thao tác mở chat từ sidebar sang chu kì kế tiếp của vòng lặp sự kiện bằng \lstinline|QTimer.singleShot(0, lambda: self._open_chat_from_sidebar(peer_id))| 
-                        kèm biến \_pending\_sidebar\_peer\_id chống kích hoạt đúp.
-\end{itemize}
-
-\subsection{Lỗi chữ trắng trên nền trắng ở Windows Dark Mode và thanh cuộn ngang che badge unread.}
-
-\begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:}
-                        \begin{enumerate}
-                            \item Khi Windows bật giao diện tối (Dark Mode), PySide6 tự động kế thừa màu chữ trắng của hệ điều hành khiến chữ và placeholder trong \texttt{QLineEdit/QTextEdit} nền trắng bị tàng hình. 
-                            \item \lstinline|item.setSizeHint(row_widget.sizeHint())| trên sidebar làm item rộng hơn viewport, xuất hiện thanh cuộn ngang che khuất badge đỏ đếm tin chưa đọc.
-                        \end{enumerate}
-    \item[\textbullet] \textbf{Giải pháp:} bổ sung phương thức \lstinline|_apply_light_palette()| thiết lập bảng màu \texttt{QPalette} sáng đồng nhất kết hợp chỉ định rõ \lstinline|color: #2c3e50| trong stylesheet; 
-                        đặt \lstinline|Qt.ScrollBarAlwaysOff|, \lstinline|QSize(0, max(44, height))| và \lstinline|QSizePolicy.Ignored| cho nhãn tên/địa chỉ để badge đỏ luôn cố định gọn ở mép phải.
-\end{itemize}
-
-\subsection{Đường dẫn Windows chứa dấu \textbackslash{} trong /send và vòng lặp Qt chặn Ctrl + C.}
-
-\begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:}
-                        \begin{enumerate}
-                            \item Dùng \lstinline|shlex.split(..., posix=True)| cho lệnh \texttt{/send "C:\textbackslash{}My Files\textbackslash{}slides.pdf"} trên Windows sẽ nuốt mất dấu gạch chéo ngược \textbackslash{}.
-                            \item Vòng lặp sự kiện \lstinline|app.exec()| viết bằng C++ chặn trình thông dịch Python nhận tín hiệu SIGINT (Ctrl + C) trên terminal.
-                        \end{enumerate}
-    \item[\textbullet] \textbf{Giải pháp:} Tự viết hàm \lstinline|_strip_quotes()| chỉ bóc cặp ngoặc bao ngoài mà giữ nguyên hoàn toàn ký tự \textbackslash{}; 
-                        cài đặt \lstinline|_install_ctrl_c_handler(app)| sử dụng một \texttt{QTimer} chu kỳ 300ms trả quyền định kì cho Python để Ctrl + C kích hoạt \lstinline|app.quit()| và đi qua quy trình dọn dẹp socket chuẩn.
-\end{itemize}
-
-\subsection{Mất gói UDP Broadcast trên Wi-Fi công cộng, firewall và máy cài card mạng ảo.}
-
-\begin{itemize}
-    \item[\textbullet] \textbf{Vấn đề:} khi thử nghiệm thực tế trên hai laptop Windows, hai máy không tự thấy nhau do:
-                        \begin{enumerate}
-                            \item Windows Firewall chặn mặc định cổng UDP 9999 và TCP 5000 -- 5010.
-                            \item Wi-Fi trường học/quán cà phê bật AP Isolation chặn giao tiếp giữa các thiết bị cùng Wi-Fi.
-                            \item Máy cài VMware/VirtualBox/WSL khiến Windows định tuyến gói tới 255.255.255.255 ra card mạng ảo thay vì card Wi-Fi.
-                        \end{enumerate}
-    \item[\textbullet] \textbf{Giải pháp:} cung cấp tham số \lstinline|--broadcast <Subnet_Broadcast_IP>| (ví dụ 192.168.1.255 hoặc 127.255.255.255), 
-                        hướng dẫn tạo luật \texttt{New-NetFirewallRule} mở cổng UDP 9999 và TCP 5000 -- 5010 và sử dụng Mobile Hotspot khi gặp mạng bật AP Isolation.
-\end{itemize}
+    \begin{tabularx}{\textwidth}{|
+        c|
+        >{\raggedright\arraybackslash}m{3.2cm}|
+        >{\raggedright\arraybackslash}m{3.8cm}|
+        >{\raggedright\arraybackslash}X|
+        c|
+    }
+        \hline
+        \textbf{STT} & 
+        \multicolumn{1}{c|}{\textbf{Kịch bản kiểm thử}} & 
+        \multicolumn{1}{c|}{\textbf{Điều kiện thực hiện}} & 
+        \multicolumn{1}{c|}{\textbf{Kết quả quan sát}} & 
+        \textbf{Đạt} \\
+        \hline
+        
+        01 & 
+        \textbf{UDP Discovery \& \texttt{/list}, \texttt{/help}} & 
+        Chạy 3 peer \texttt{Quyen} (\texttt{5001}), \texttt{Diem} (\texttt{5002}), \texttt{Phat} (\texttt{5003}) trên 1 máy (VS Code \texttt{F5}) và 2 máy LAN/Wi-Fi. & 
+        Các peer tự thấy nhau trong $\leq 3$ giây, hiện đúng IP thật, port TCP và số thứ tự đồng bộ giữa Sidebar và \texttt{/list}. & 
+        Đạt \\
+        \hline
+        
+        02 & 
+        \textbf{Đổi trạng thái \texttt{online} / \texttt{away}} & 
+        Thử cả lệnh \texttt{/status away} và chọn trực tiếp trên \texttt{QComboBox}. & 
+        Máy kia cập nhật chấm màu vàng cam ngay lập tức (không phải đợi 3s) và đồng bộ lại ComboBox 2 chiều. & 
+        Đạt \\
+        \hline
+        
+        03 & 
+        \textbf{Chat 2 chiều, nhiều Peer \& \texttt{unread}} & 
+        Quyên chat với Diễm; Phát nhắn 2 tin tới Quyên; Quyên chuyển sang Phát. & 
+        Tin của Phát không trộn vào khung Diễm; hiện thông báo \texttt{(1 unread)} $\rightarrow$ \texttt{(2 unread)} + badge đỏ \texttt{2}; khi chuyển sang Phát hiện vạch đỏ \texttt{---- 2 unread ----} và xóa badge. & 
+        Đạt \\
+        \hline
+        
+        04 & 
+        \textbf{Không vỡ chữ khi tin nhắn đến} & 
+        Quyên gõ dở câu dài và đặt con trỏ giữa câu; Diễm gửi liên tiếp nhiều tin tiếng Việt có dấu. & 
+        Tin nhắn hiện tức thì ở khung trên; chuỗi gõ dở và vị trí con trỏ trong \texttt{HistoryLineEdit} giữ nguyên 100\%. & 
+        Đạt \\
+        \hline
+        
+        05 & 
+        \textbf{Truyền file thực tế qua LAN \& Chống ghi đè} & 
+        Gửi tài liệu dung lượng lớn thực tế qua mạng LAN (\texttt{Bài báo cáo.docx} -- \texttt{20,757,326 bytes} $\approx$ \texttt{19.8 MB}) và gửi lặp lại file trùng tên. & 
+        Thanh \texttt{QProgressBar} chạy mượt tới \texttt{100\% Done}, tệp lưu nguyên vẹn trong \texttt{downloads/} và mở bình thường; gửi lần 2 tự lưu thành tên \texttt{(1)}. & 
+        Đạt \\
+        \hline
+        
+        06 & 
+        \textbf{Ngắt kết nối ngang khi truyền file} & 
+        Gửi file lớn \texttt{50 MB} và bấm \texttt{X} tắt cửa sổ bên gửi ở khoảng \texttt{30\%}. & 
+        Bên nhận báo lỗi đỏ, thanh tiến độ chuyển \texttt{failed} rồi ẩn, file dở dang trong \texttt{downloads/} bị xóa sạch hoàn toàn. & 
+        Đạt \\
+        \hline
+        
+        07 & 
+        \textbf{Timeout 10s \& Bẫy lỗi đầu vào} & 
+        Tắt ngang một peer, thử \texttt{/abc}, \texttt{/chat} thiếu tham số, \texttt{/chat NguoiLa}, \texttt{/send} file không tồn tại, mở trùng cổng TCP \texttt{5000}. & 
+        Đúng \texttt{10s} sau khi peer tắt, hệ thống báo \texttt{[*] ... went offline} và xóa khỏi Sidebar; các lệnh lỗi báo \texttt{[!]} rõ ràng; trùng cổng hiện \texttt{QMessageBox.critical} và thoát sạch. & 
+        Đạt \\
+        \hline
+        
+        08 & 
+        \textbf{Đóng phiên \& Thoát an toàn} & 
+        Thử \texttt{/leave}, \texttt{/quit}, nút \texttt{X} và \texttt{Ctrl+C}. & 
+        Gửi \texttt{BYE|} tới các peer liên quan, đóng toàn bộ socket và luồng daemon mà không còn tiến trình treo. & 
+        Đạt \\
+        \hline
+    \end{tabularx}
+    \caption{Tổng hợp kết quả kiểm thử tích hợp end-to-end.}
+    \label{tab:integration_tests}
+\end{table}

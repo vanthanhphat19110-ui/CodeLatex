@@ -1,148 +1,53 @@
-\section{Kết quả kiểm thử và đánh giá.}
+\section{Phân tích đánh đổi kĩ thuật, hạn chế và hướng phát triển.}
 
-\subsection{Môi trường kiểm thử.}
+\subsection{Phân tích đánh đổi thiết kế và hạn chế hiện tại.}
+Để đảm bảo tính khách quan kĩ thuật và làm rõ các quyết định kiến trúc của hệ thống, 
+nhóm ghi nhận 05 hạn chế cùng lý do đánh đổi tương ứng:
+
+\begin{enumerate}
+    \item Dùng chung một kênh TCP cho cả chat và file với khóa \lstinline|send_lock| bao trọn khung \texttt{FILE|}:
+          \begin{itemize}
+            \item[\textbullet] Bản chất kĩ thuật: trong \texttt{network/file\_transfer.py} (\lstinline|_send_file_worker|), 
+                               khối with \lstinline|send_lock|: bao trọn phần gửi header \texttt{FILE|} và vòng lặp ghi toàn bộ các chunk 64 KB của tệp. 
+                               Thiết kế này đơn giản hóa giao thức framing (không cần chia gói file thành nhiều khung nhỏ đánh ID xen kẽ) và bảo đảm 100\% 
+                               tính toàn vẹn dòng byte TCP; đồng thời, không bao giờ làm đơ giao diện PySide6 (thread 01), 
+                               không ảnh hưởng việc nhận tin từ các peer khác hay chat với peer thứ ba.
+            \item[\textbullet] Hạn chế: nếu đang gửi một tệp dung lượng rất lớn (hàng trăm MB trên mạng chậm) tới chính peer đang mở chat, 
+                               tin nhắn văn bản gửi đi tới đúng peer đó sẽ phải chờ \lstinline|send_lock| được giải phóng sau khi khung \texttt{FILE|} ghi xong vào bộ đệm socket. 
+                               Tương tự, thread 05 phía nhận đọc hết phần thân file trước khi đọc khung \texttt{MSG|} kế tiếp trên cùng socket.
+          \end{itemize}
+    \item Truyền dữ liệu dạng bản rõ (Plaintext) và chưa xác thực danh tính:
+          \begin{itemize}
+            \item Toàn bộ gói tin \texttt{HELLO|}, \texttt{MSG|}, \texttt{FILE|} hiện không mã hóa để giữ mã nguồn gọn nhẹ bằng thư viện socket chuẩn 
+                  và thuận tiện kiểm chứng trực tiếp nội dung trên Wireshark theo yêu cầu môn học. Do đó, ứng dụng chỉ thích hợp sử dụng trong mạng LAN nội bộ tin cậy, 
+                  chưa an toàn trước tấn công nghe lén (sniffing) hoặc giả mạo tên hiển thị trên mạng công cộng.
+          \end{itemize}
+    \item Chưa tích hợp kiểm tra mã băm đầu-cuối (SHA-256) và nối truyền file (Resume):
+          \begin{itemize}
+            \item Quá trình truyền file hiện dựa vào cơ chế phát hiện lỗi và truyền lại của TCP (checksum 16-bit) kết hợp kiểm tra đủ tổng số byte. 
+                  Khi mất kết nối giữa chừng, hệ thống xóa partial file để tránh hỏng dữ liệu chứ chưa hỗ trợ lưu trạng thái để truyền tiếp từ byte bị ngắt.
+          \end{itemize}
+    \item Phạm vi khám phá giới hạn trong cùng Broadcast Domain (một Subnet LAN):
+          \begin{itemize}
+            \item Gói tin UDP Broadcast (255.255.255.255 hoặc <subnet>.255) không được bộ định tuyến (router) chuyển tiếp qua các subnet khác nhau 
+                  và có thể bị chặn bởi cơ chế AP Isolation của một số thiết bị Wi-Fi công cộng.
+          \end{itemize}
+    \item Chưa hỗ trợ trò chuyện nhóm (Group Chat) và lưu trữ lịch sử lâu dài:
+          \begin{itemize}
+            \item Lịch sử tin nhắn hiện lưu trong bộ nhớ RAM (\texttt{SharedState.\_histories}), 
+                  sẽ mất khi đóng ứng dụng. Mô hình hiện tại chỉ hỗ trợ trò chuyện 01 -- 01 đồng thời với nhiều peers.
+          \end{itemize}
+\end{enumerate}
+
+\subsection{Hướng phát triển tương lai.}
 
 \begin{itemize}
-    \item[\textbullet] \textbf{Hệ điều hành:} Windows (64-bit).
-    \item[\textbullet] \textbf{Trình thông dịch và thư viện:} Python 3.15.2 (.venv), PySide6 6.12.0
-    \item[\textbullet] \textbf{Các chế độ kiểm thử đã thực hiện:} kiểm thử cú pháp toàn dự án (py\_compile), kiểm thử đơn vị/thành phần tự động cho từng phân hệ A/B/C, 
-                        kiểm thử tích hợp 03 peers trên cùng một máy (127.255.255.255) và kiểm thử thực tế trên hai máy tính qua mạng LAN/Wi-Fi.
+    \item \textbf{Tách kênh truyền file độc lập (Dedicated Data Channel) hoặc phân mảnh khung (Chunked Multiplexing):} 
+          mở một kết nối TCP riêng cho mỗi lượt truyền file hoặc chia file thành 
+          các khung \texttt{FILE\_CHUNK|<transfer\_id>|<len>|<bytes>} để tin nhắn chat đi xen kẽ tức thời ngay cả khi truyền tệp hàng GB giữa cùng hai peers.
+    \item \textbf{Bảo mật đường truyền và toàn vẹn dữ liệu:} tích hợp lớp mã hóa TLS/SSL cho các kết nối TCP, 
+           bổ sung khóa/mã phòng nội bộ và thêm trường SHA-256 checksum vào header \texttt{FILE|} để xác minh toàn vẹn ở tầng ứng dụng.
+    \item \textbf{Nâng cao trải nghiệm người dùng:} hỗ trợ nối truyền file đứt đoạn (Resume bằng tham số offset), 
+           lưu lịch sử chat cục bộ bằng SQLite, hỗ trợ Group Chat và bổ sung cơ chế khám phá mDNS/multicast kết hợp kết nối trực tiếp qua IP thủ công (\texttt{/connect <ip>:<port>}) 
+           khi chạy khác subnet.
 \end{itemize}
-
-\subsection{Kết quả kiểm thử tự động.}
-Toàn bộ lệnh dưới đây được thực thi thực tế trên phiên bản mã nguồn hợp nhất cuối cùng:
-
-\begin{table}[H]
-    \centering
-    \renewcommand{\arraystretch}{1.35}
-    \setlength{\tabcolsep}{4pt}
-    \footnotesize
-
-    \begin{tabularx}{\textwidth}{|
-        c|
-        >{\raggedright\arraybackslash}m{5.0cm}|
-        >{\raggedright\arraybackslash}X|
-        >{\centering\arraybackslash}m{2.7cm}|
-    }
-        \hline
-        \textbf{STT} & 
-        \multicolumn{1}{c|}{\textbf{Lệnh thực thi}} & 
-        \multicolumn{1}{c|}{\textbf{Phạm vi xác minh}} & 
-        \multicolumn{1}{c|}{\textbf{Kết quả thực tế}} \\
-        \hline
-        
-        01 & 
-        \textbf{Biên dịch cú pháp toàn bộ 13 tệp Python}\newline
-        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m py\_compile main.py core\textbackslash*.py network\textbackslash*.py ui\textbackslash*.py tests\textbackslash*.py} & 
-        Kiểm tra lỗi cú pháp trên toàn bộ 03 phân hệ và kịch bản test. & 
-        \textbf{PASS}\newline (exit code \texttt{0}) \\
-        \hline
-        
-        02 & 
-        \textbf{Phân hệ A -- UDP, SharedState}\newline
-        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m tests.mock\_a\_discovery --selftest} & 
-        10 kiểm thử \texttt{SharedState} (\texttt{upsert}, sắp xếp tên, \texttt{find\_peer} theo số/tên/\texttt{peer\_id}, đổi cổng cùng tên, \texttt{unread}, \texttt{remove\_expired\_peers}) + 07 kiểm thử UDP Loopback Broadcast thật (\texttt{127.255.255.255:9999}: phát hiện hai chiều, tự lọc chính mình, lan truyền \texttt{away} tức thì, timeout tự xóa peer). & 
-        \textbf{17/17 PASS}\newline (\texttt{ALL PASSED}, exit code \texttt{0}) \\
-        \hline
-        
-        03 & 
-        \textbf{Phân hệ B -- Protocol, TCP, File}\newline
-        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m tests.mock\_b\_protocol} & 
-        (1) Bóc tách 03 khung \texttt{MSG|} (tiếng Việt UTF-8 + emoji), \texttt{FILE|} (lọc \texttt{|}), \texttt{BYE|} bắn dính liền trên 01 TCP stream; (2) Gửi song song 50 tin nhắn + file nhị phân ngẫu nhiên \texttt{01 MB} (\texttt{1,048,576 bytes}) giữa 02 \texttt{TCPConnectionManager} thật; (3) Ngắt kết nối ngang khi file \texttt{5 MB} mới truyền \texttt{100 KB} $\rightarrow$ tự xóa \texttt{corrupted\_video.mp4}. & 
-        \textbf{3/3 kịch bản PASS}\newline (50/50 tin nhắn, 100\% khớp byte file, xóa sạch file lỗi, exit code \texttt{0}) \\
-        \hline
-        
-        04 & 
-        \textbf{Phân hệ C -- PySide6 GUI, Parser}\newline
-        \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m tests.mock\_c\_ui --selftest} & 
-        Chạy headless (\texttt{QT\_QPA\_PLATFORM=offscreen}): Sidebar 4 peer \& badge \texttt{unread}, \textbf{giữ nguyên chữ \texttt{"you can che" @ vị trí con trỏ 7} khi 20 tin nhắn đổ về từ luồng nền}, đủ 7 slash command, đồng bộ chuột $\leftrightarrow$ lệnh, \texttt{QProgressBar} chạy tới \texttt{100\% Done} và tự ẩn, bẫy lỗi lệnh/file/mạng và \texttt{shutdown()} đúng 1 lần. & 
-        \textbf{33/33 PASS}\newline (exit code \texttt{0}) \\
-        \hline
-    \end{tabularx}
-    \caption{Kết quả chạy thực tế các bộ kiểm thử tự động trên mã nguồn hợp nhất.}
-    \label{tab:automated_tests}
-\end{table}
-
-\subsection{Kết quả kiểm thử tích hợp end-to-end.}
-Nhóm đã kiểm chứng đầy đủ 08 nhóm kịch bản tích hợp được đặc tả đề bài:
-
-\begin{table}[H]
-    \centering
-    \renewcommand{\arraystretch}{1.35}
-    \setlength{\tabcolsep}{4pt}
-    \footnotesize
-
-    \begin{tabularx}{\textwidth}{|
-        c|
-        >{\raggedright\arraybackslash}m{3.2cm}|
-        >{\raggedright\arraybackslash}m{3.8cm}|
-        >{\raggedright\arraybackslash}X|
-        c|
-    }
-        \hline
-        \textbf{STT} & 
-        \multicolumn{1}{c|}{\textbf{Kịch bản kiểm thử}} & 
-        \multicolumn{1}{c|}{\textbf{Điều kiện thực hiện}} & 
-        \multicolumn{1}{c|}{\textbf{Kết quả quan sát}} & 
-        \textbf{Đạt} \\
-        \hline
-        
-        01 & 
-        \textbf{UDP Discovery \& \texttt{/list}, \texttt{/help}} & 
-        Chạy 3 peer \texttt{Quyen} (\texttt{5001}), \texttt{Diem} (\texttt{5002}), \texttt{Phat} (\texttt{5003}) trên 1 máy (VS Code \texttt{F5}) và 2 máy LAN/Wi-Fi. & 
-        Các peer tự thấy nhau trong $\leq 3$ giây, hiện đúng IP thật, port TCP và số thứ tự đồng bộ giữa Sidebar và \texttt{/list}. & 
-        Đạt \\
-        \hline
-        
-        02 & 
-        \textbf{Đổi trạng thái \texttt{online} / \texttt{away}} & 
-        Thử cả lệnh \texttt{/status away} và chọn trực tiếp trên \texttt{QComboBox}. & 
-        Máy kia cập nhật chấm màu vàng cam ngay lập tức (không phải đợi 3s) và đồng bộ lại ComboBox 2 chiều. & 
-        Đạt \\
-        \hline
-        
-        03 & 
-        \textbf{Chat 2 chiều, nhiều Peer \& \texttt{unread}} & 
-        Quyên chat với Diễm; Phát nhắn 2 tin tới Quyên; Quyên chuyển sang Phát. & 
-        Tin của Phát không trộn vào khung Diễm; hiện thông báo \texttt{(1 unread)} $\rightarrow$ \texttt{(2 unread)} + badge đỏ \texttt{2}; khi chuyển sang Phát hiện vạch đỏ \texttt{---- 2 unread ----} và xóa badge. & 
-        Đạt \\
-        \hline
-        
-        04 & 
-        \textbf{Không vỡ chữ khi tin nhắn đến} & 
-        Quyên gõ dở câu dài và đặt con trỏ giữa câu; Diễm gửi liên tiếp nhiều tin tiếng Việt có dấu. & 
-        Tin nhắn hiện tức thì ở khung trên; chuỗi gõ dở và vị trí con trỏ trong \texttt{HistoryLineEdit} giữ nguyên 100\%. & 
-        Đạt \\
-        \hline
-        
-        05 & 
-        \textbf{Truyền file thực tế qua LAN \& Chống ghi đè} & 
-        Gửi tài liệu dung lượng lớn thực tế qua mạng LAN (\texttt{Bài báo cáo.docx} -- \texttt{20,757,326 bytes} $\approx$ \texttt{19.8 MB}) và gửi lặp lại file trùng tên. & 
-        Thanh \texttt{QProgressBar} chạy mượt tới \texttt{100\% Done}, tệp lưu nguyên vẹn trong \texttt{downloads/} và mở bình thường; gửi lần 2 tự lưu thành tên \texttt{(1)}. & 
-        Đạt \\
-        \hline
-        
-        06 & 
-        \textbf{Ngắt kết nối ngang khi truyền file} & 
-        Gửi file lớn \texttt{50 MB} và bấm \texttt{X} tắt cửa sổ bên gửi ở khoảng \texttt{30\%}. & 
-        Bên nhận báo lỗi đỏ, thanh tiến độ chuyển \texttt{failed} rồi ẩn, file dở dang trong \texttt{downloads/} bị xóa sạch hoàn toàn. & 
-        Đạt \\
-        \hline
-        
-        07 & 
-        \textbf{Timeout 10s \& Bẫy lỗi đầu vào} & 
-        Tắt ngang một peer, thử \texttt{/abc}, \texttt{/chat} thiếu tham số, \texttt{/chat NguoiLa}, \texttt{/send} file không tồn tại, mở trùng cổng TCP \texttt{5000}. & 
-        Đúng \texttt{10s} sau khi peer tắt, hệ thống báo \texttt{[*] ... went offline} và xóa khỏi Sidebar; các lệnh lỗi báo \texttt{[!]} rõ ràng; trùng cổng hiện \texttt{QMessageBox.critical} và thoát sạch. & 
-        Đạt \\
-        \hline
-        
-        08 & 
-        \textbf{Đóng phiên \& Thoát an toàn} & 
-        Thử \texttt{/leave}, \texttt{/quit}, nút \texttt{X} và \texttt{Ctrl+C}. & 
-        Gửi \texttt{BYE|} tới các peer liên quan, đóng toàn bộ socket và luồng daemon mà không còn tiến trình treo. & 
-        Đạt \\
-        \hline
-    \end{tabularx}
-    \caption{Tổng hợp kết quả kiểm thử tích hợp end-to-end.}
-    \label{tab:integration_tests}
-\end{table}

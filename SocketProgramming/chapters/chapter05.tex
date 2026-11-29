@@ -1,0 +1,96 @@
+\section{Các khó khăn gặp phải và giải pháp khắc phục.}
+Trong quá trình triển khai từng phân hệ và tích hợp tổng thể (đặc biệt được ghi nhận rõ qua các bản vá ở commit tích hợp cuối), 
+nhóm đã gặp và xử lý dứt điểm 08 vấn đề kĩ thuật thực tế.
+
+\subsection{Nhận diện sai peer trên kết nối TCP đến do ephemeral port (khi chạy nhiều peer cùng IP).}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:} khi peer A (127.0.0.1:5001) gọi \lstinline|connect()| tới peer B (127.0.0.1:5002), 
+                        hàm \lstinline|accept()| phía B nhận được địa chỉ nguồn là (127.0.0.1, <cổng\_ngẫu\_nhiên>), không phải cổng lắng nghe 5001. 
+                        Nếu có 03 peers (\texttt{Quyen}, \texttt{Diem}, \texttt{Phat}) chạy trên cùng một máy tính (cùng IP 127.0.0.1), 
+                        việc tra ngược theo IP trong \lstinline|_resolve_peer_from_ip()| có thể gắn nhầm kết nối của Phát thành Quyên, gây sai tên người gửi và sai bộ đếm unread.
+    \item[\textbullet] \textbf{Giải pháp:} bổ sung khung định danh TCP \texttt{HELLO|<name>|<tcp\_port>|<status>|}
+                        (encode\_tcp\_hello) gửi ngay sau khi \lstinline|sock.connect()| thành công. Ở đầu nhận (\lstinline|_receiver_loop|), 
+                        ngay khi đọc khung \texttt{HELLO}, \texttt{TCPConnectionManager} gọi \lstinline|_rebind_connection_peer_id()| 
+                        để chuyển ánh xạ socket và send\_lock từ peer\_id tạm sang đúng \texttt{<remote\_ip>:<hello\_port>}.
+\end{itemize}
+
+\lstinputlisting{code/Code060101.py}
+
+\subsection{Dính gói/cắt gói TCP và sai lệch độ dài tiếng Việt UTF-8.}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:} gọi \lstinline|sock.recv(4096)| trực tiếp thường nhận nửa khung tin hoặc gộp nhiều tin nhắn liên tiếp vào một buffer; 
+                        nếu tính độ dài khung \texttt{MSG|} bằng \lstinline|len(text)| thay vì độ dài byte UTF-8, 
+                        tin nhắn tiếng Việt có dấu hoặc emoji sẽ bị đọc thiếu byte cuối và làm hỏng header của tin kế tiếp.
+    \item[\textbullet] \textbf{Giải pháp:} chuẩn hóa mọi độ dài trường trong \texttt{network/protocol.py} theo số byte (\lstinline|len(text.encode("utf-8"))|), 
+                        tách header bằng \lstinline|_read_until_delimiter()| đọc từng byte (giới hạn \texttt{MAX\_HEADER\_FIELD\_BYTES = 4096} chống dữ liệu rác gây tràn bộ nhớ) 
+                        và dùng vòng lặp \lstinline|recv_exact()| bảo đảm đọc đủ chính xác số byte yêu cầu.
+\end{itemize}
+
+\subsection{Xung đột ghi socket đồng thời và file rác khi đứt Kết nối giữa chừng.}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:} khi thread 06 gửi file đồng thời với thread 01 gửi tin nhắn chat hoặc \texttt{BYE|} trên cùng socket TCP, 
+                        các byte của hai khung có thể bị trộn lẫn nhau. Ngoài ra, nếu bên gửi tắt đột ngột khi mới truyền 30\% file, 
+                        phía nhận sẽ để lại một tệp bị hỏng trong thư mục \texttt{downloads/}.
+    \item[\textbullet] \textbf{Giải pháp:} gắn một \lstinline|threading.Lock| riêng (\lstinline|_send_locks[peer_id]|) cho mỗi peer để tuần tự hóa thao tác ghi vào socket; 
+                        ở đầu nhận \lstinline|receive_file_stream()|, bọc quá trình ghi đĩa trong \lstinline|try ... except| để lập tức gọi \lstinline|os.remove(save_path)| 
+                        xóa sạch partial file và phát \lstinline|file_progress_updated(..., -1)| báo trạng thái lỗi lên GUI.
+\end{itemize}
+
+\subsection{Khác biệt chữ ký khởi tạo và thuộc tính khi tích hợp ba phân hệ.}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:} khi ghép nhánh Thành viên A và Thành viên C, \texttt{main.py} khởi tạo \lstinline|UDPDiscoveryService(shared_state=..., broadcast_ip=...)| theo khung ban đầu, 
+                        trong khi bản cài đặt của Thành viên A đặt tên tham số là \texttt{state} và \texttt{broadcast\_addr}; 
+                        một số kiểm thử cũng truy cập thuộc tính công khai của \texttt{SharedState}.
+    \item[\textbullet] \textbf{Giải pháp:} bổ sung bộ tham số tương thích cả hai quy ước trong \lstinline|UDPDiscoveryService.__init__| (state/shared\_state và broadcast\_addr/broadcast\_ip) cùng các @property tương thích trên \texttt{SharedState}, 
+                        giúp toàn bộ hệ thống và cả ba bộ kiểm thử chạy trơn tru mà không phá vỡ mã của thành viên nào.
+\end{itemize}
+
+\subsection{Crash Internal C++ object (QListWidgetItem) already deleted khi Click Sidebar.}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:} khi người dùng click vào một dòng trên \texttt{QListWidget}, slot \texttt{itemClicked} gọi \texttt{/chat} → kích hoạt \lstinline|on_peer_list_updated()| → gọi \lstinline|peer_list_widget.clear()| 
+                        xóa toàn bộ item cũ ngay trong lúc Qt C++ vẫn đang hoàn tất chuỗi sự kiện chuột trên chính \texttt{QListWidgetItem} đó, dẫn đến crash ứng dụng.
+    \item[\textbullet] \textbf{Giải pháp:} hoãn thao tác mở chat từ sidebar sang chu kì kế tiếp của vòng lặp sự kiện bằng \lstinline|QTimer.singleShot(0, lambda: self._open_chat_from_sidebar(peer_id))| 
+                        kèm biến \_pending\_sidebar\_peer\_id chống kích hoạt đúp.
+\end{itemize}
+
+\subsection{Lỗi chữ trắng trên nền trắng ở Windows Dark Mode và thanh cuộn ngang che badge unread.}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:}
+                        \begin{enumerate}
+                            \item Khi Windows bật giao diện tối (Dark Mode), PySide6 tự động kế thừa màu chữ trắng của hệ điều hành khiến chữ và placeholder trong \texttt{QLineEdit/QTextEdit} nền trắng bị tàng hình. 
+                            \item \lstinline|item.setSizeHint(row_widget.sizeHint())| trên sidebar làm item rộng hơn viewport, xuất hiện thanh cuộn ngang che khuất badge đỏ đếm tin chưa đọc.
+                        \end{enumerate}
+    \item[\textbullet] \textbf{Giải pháp:} bổ sung phương thức \lstinline|_apply_light_palette()| thiết lập bảng màu \texttt{QPalette} sáng đồng nhất kết hợp chỉ định rõ \lstinline|color: #2c3e50| trong stylesheet; 
+                        đặt \lstinline|Qt.ScrollBarAlwaysOff|, \lstinline|QSize(0, max(44, height))| và \lstinline|QSizePolicy.Ignored| cho nhãn tên/địa chỉ để badge đỏ luôn cố định gọn ở mép phải.
+\end{itemize}
+
+\subsection{Đường dẫn Windows chứa dấu \textbackslash{} trong /send và vòng lặp Qt chặn Ctrl + C.}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:}
+                        \begin{enumerate}
+                            \item Dùng \lstinline|shlex.split(..., posix=True)| cho lệnh \texttt{/send "C:\textbackslash{}My Files\textbackslash{}slides.pdf"} trên Windows sẽ nuốt mất dấu gạch chéo ngược \textbackslash{}.
+                            \item Vòng lặp sự kiện \lstinline|app.exec()| viết bằng C++ chặn trình thông dịch Python nhận tín hiệu SIGINT (Ctrl + C) trên terminal.
+                        \end{enumerate}
+    \item[\textbullet] \textbf{Giải pháp:} Tự viết hàm \lstinline|_strip_quotes()| chỉ bóc cặp ngoặc bao ngoài mà giữ nguyên hoàn toàn ký tự \textbackslash{}; 
+                        cài đặt \lstinline|_install_ctrl_c_handler(app)| sử dụng một \texttt{QTimer} chu kỳ 300ms trả quyền định kì cho Python để Ctrl + C kích hoạt \lstinline|app.quit()| và đi qua quy trình dọn dẹp socket chuẩn.
+\end{itemize}
+
+\subsection{Mất gói UDP Broadcast trên Wi-Fi công cộng, firewall và máy cài card mạng ảo.}
+
+\begin{itemize}
+    \item[\textbullet] \textbf{Vấn đề:} khi thử nghiệm thực tế trên hai laptop Windows, hai máy không tự thấy nhau do:
+                        \begin{enumerate}
+                            \item Windows Firewall chặn mặc định cổng UDP 9999 và TCP 5000 -- 5010.
+                            \item Wi-Fi trường học/quán cà phê bật AP Isolation chặn giao tiếp giữa các thiết bị cùng Wi-Fi.
+                            \item Máy cài VMware/VirtualBox/WSL khiến Windows định tuyến gói tới 255.255.255.255 ra card mạng ảo thay vì card Wi-Fi.
+                        \end{enumerate}
+    \item[\textbullet] \textbf{Giải pháp:} cung cấp tham số \lstinline|--broadcast <Subnet_Broadcast_IP>| (ví dụ 192.168.1.255 hoặc 127.255.255.255), 
+                        hướng dẫn tạo luật \texttt{New-NetFirewallRule} mở cổng UDP 9999 và TCP 5000 -- 5010 và sử dụng Mobile Hotspot khi gặp mạng bật AP Isolation.
+\end{itemize}
