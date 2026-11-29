@@ -13,6 +13,8 @@
 \usepackage{ragged2e}
 \usepackage{makecell}
 \usepackage{float}
+\usepackage{newfloat}  % Tạo môi trường mới cho "Sơ đồ" tách riêng khỏi "Hình"
+\usepackage{caption}
 
 % Gói quản lý tài liệu tham khảo chuẩn hiện đại.
 \usepackage[backend = biber, style = ieee]{biblatex}
@@ -124,3 +126,15 @@
         {Ư}{{\UHORN}}1 {Ứ}{{\'\UHORN}}1 {Ừ}{{\`\UHORN}}1 {Ử}{{\h{\UHORN}}}1 {Ữ}{{\~\UHORN}}1 {Ự}{{\d{\UHORN}}}1
         {Ý}{{\'Y}}1 {Ỳ}{{\`Y}}1 {Ỷ}{{\h{Y}}}1 {Ỹ}{{\~Y}}1 {Ỵ}{{\d{Y}}}1
 }
+
+% 01. Định nghĩa môi trường \begin{diagram}...\end{diagram} cho Sơ đồ.
+\DeclareFloatingEnvironment[
+    fileext = lod,
+    listname = {Danh mục sơ đồ},
+    name = {Sơ đồ},
+    placement = htbp
+]{diagram}
+
+% 02. Đặt tên tiếng Việt cho danh mục Bảng và Hình ảnh.
+\renewcommand{\listtablename}{Danh mục bảng}
+\renewcommand{\listfigurename}{Danh mục hình ảnh}

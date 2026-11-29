@@ -20,12 +20,12 @@ Luồng Broadcaster bật tùy chọn \texttt{SO\_BROADCAST = 1} và phát bản
                         Các peer quá hạn bị xóa khỏi danh sách và phát thông báo: \texttt{[*] <Name> went offline}.
 \end{itemize}
 
-\begin{figure}[H]
+\begin{diagram}[H]
     \centering
     \includegraphics[width=\textwidth]{images/SequenceDiagramUDPDiscovery.pdf}
     \caption{Luồng UDP Discovery, cập nhật trạng thái tức thời và cơ chế xóa peer sau 10 giây timeout.}
-    \label{fig:SequenceDiagramUDPDiscovery}
-\end{figure}
+    \label{diag:SequenceDiagramUDPDiscovery}
+\end{diagram}
 
 \subsection{Giao thức đóng khung trên dòng byte TCP (\texttt{network/protocol.py})}
 Khác với UDP truyền theo từng datagram độc lập, 
@@ -100,12 +100,12 @@ Nhờ vậy, tin nhắn đến từ các peer khác vẫn được thread 05 tư
 tự động tăng \lstinline|unread_counts[peer_id]|, phát thông báo: \texttt{[*] New message from <Tên> (<n> unread).} 
 và hiển thị badge đỏ trên sidebar mà không làm lẫn nội dung phòng chat hiện tại.
 
-\begin{figure}[H]
+\begin{diagram}[H]
     \centering
     \includegraphics[width=\textwidth]{images/SequenceDiagramTCPConnection.pdf}
     \caption{Luồng kết nối TCP có định danh \texttt{HELLO|}, xử lý tin nhắn chưa đọc (unread) và truyền nhận file bất đồng bộ.}
-    \label{fig:SequenceDiagramTCPConnection}
-\end{figure}
+    \label{diagram:SequenceDiagramTCPConnection}
+\end{diagram}
 
 Cơ chế bảo toàn dữ liệu và xóa file lỗi (Partial File Cleanup) trong \texttt{network/file\_transfer.py}:
 \begin{itemize}

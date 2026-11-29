@@ -13,9 +13,16 @@
 
     % 02. Mục lục tự động.
     \tableofcontents
-    \newpage % bắt đầu trang mới.
+    \newpage
 
-    % 03. Nội dung các chương của báo cáo.
+    % 03. Phụ lục tự động.
+    \section*{Phụ lục.}
+    \listoftables
+    \listofdiagrams  
+    \listoffigures
+    \newpage
+
+    % 04. Nội dung các chương của báo cáo.
     \input{chapters/chapter01.tex}
     \input{chapters/chapter02.tex}
     \input{chapters/chapter03.tex}
@@ -26,11 +33,11 @@
     \input{chapters/chapter08.tex}
     \input{chapters/chapter09.tex}
 
-    % 04. Bảng phân công nhiệm vụ.
+    % 05. Bảng phân công nhiệm vụ.
     \input{chapters/tasktable.tex}
 
-    % 05. Tài liệu tham khảo.
-    \newpage % bắt đầu trang mới.
+    % 06. Tài liệu tham khảo.
+    \newpage
     \nocite{*}
     \printbibliography[heading = bibintoc, title = {Tài liệu tham khảo.}]
     
