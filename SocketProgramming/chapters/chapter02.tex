@@ -30,7 +30,13 @@ Socket_LanChatFileSharing/
 Hệ thống tuân thủ chặt chẽ mô hình 06 luồng do đề bài đề xuất. 
 Toàn bộ các luồng nền (thread 02 -- 06) tuyệt đối không import Qt ở tầng core/ và network/. 
 Thay vào đó, chúng nhận một đối tượng signals theo kiểu duck-typing (AppSignals) để phát sự kiện bất đồng bộ về Main GUI Thread.
-% Chưa chèn sơ đồ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/FlowChart06Thread.pdf}
+    \caption{Kiến trúc tổng thể 03 phân hệ và tương tác giữa 06 luồng xử lý.}
+    \label{fig:architecture_6_threads}
+\end{figure}
 
 \subsection{Chi tiết trách nhiệm của 06 luồng (Thread Model).}
 % Chưa chèn bảng.
