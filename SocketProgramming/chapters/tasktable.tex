@@ -1,2 +1,75 @@
 \section*{Bảng phân công nhiệm vụ.}
 \addcontentsline{toc}{section}{Bảng phân công nhiệm vụ.}
+
+\begin{table}[htbp]
+    \centering
+    \renewcommand{\arraystretch}{1.2}
+    \setlength{\tabcolsep}{3pt}
+    \footnotesize
+
+    \begin{tabularx}{\textwidth}{|
+        >{\centering\arraybackslash}m{1.5cm}|
+        >{\centering\arraybackslash}m{4.0cm}|
+        >{\centering\arraybackslash}m{4.5cm}|
+        >{\raggedright\arraybackslash}X|
+    }
+        \hline
+        \multicolumn{1}{|c|}{\textbf{MSSV}} & 
+        \multicolumn{1}{c|}{\textbf{Họ và tên}} & 
+        \multicolumn{1}{c|}{\textbf{Tệp tin phụ trách}} & 
+        \multicolumn{1}{c|}{\textbf{Nhiệm vụ}} \\
+        \hline
+        
+        25120270 & 
+        Huỳnh Thị Ngọc Quyên & 
+        \makecell[lc]{%
+            \texttt{ui/qt\_signals.py} \\
+            \texttt{ui/command\_parser.py} \\
+            \texttt{ui/main\_window.py} \\
+            \texttt{main.py} \\
+            \texttt{tests/mock\_c\_ui.py} \\
+            \texttt{docs/demo\_script.md}%
+        } &
+        \begin{tabitemize}
+            \item Xây dựng cầu nối tín hiệu \texttt{AppSignals}.
+            \item Bộ phân tích 07 lệnh \texttt{CommandParser}.
+            \item Giao diện PySide6 (\texttt{MainWindow}, thread 01) không vỡ chữ.
+            \item Tích hợp tổng thể tại \texttt{main.py}.
+            \item Kịch bản Demo/Wireshark.
+            \item Kiểm thử độc lập phân hệ C.
+        \end{tabitemize}\\
+        \hline
+
+        25120267 & 
+        Văn Thành Phát & 
+        \makecell[lc]{%
+            \texttt{network/protocol.py} \\
+            \texttt{network/tcp\_manager.py} \\
+            \texttt{network/file\_transfer.py} \\
+            \texttt{tests/mock\_b\_protocol.py}%
+        } & 
+        \begin{tabitemize}
+            \item Thiết kế giao thức đóng khung tầng ứng dụng (\texttt{HELLO|}, \texttt{MSG|}, \texttt{FILE|}, \texttt{BYE|}, \texttt{recv\_exact}).
+            \item Quản lý kết nối TCP đa luồng (thread 04, thread 05).
+            \item Truyền nhận file bất đồng bộ (thread 06) và xóa partial file khi lỗi.
+            \item Kiểm thử độc lập phân hệ B.
+        \end{tabitemize}\\
+        \hline
+
+        25120258 & 
+        Ma Thị Ngọc Diễm & 
+        \makecell[lc]{%
+            \texttt{core/models.py} \\
+            \texttt{core/shared\_state.py} \\
+            \texttt{core/udp\_discovery.py} \\
+            \texttt{tests/mock\_a\_discovery.py}%
+        } & 
+        \begin{tabitemize}
+            \item Thiết kế cấu trúc dữ liệu dùng chung và kho trạng thái an toàn luồng (\texttt{SharedState} + \texttt{RLock}).
+            \item Dịch vụ UDP Discovery (thread 02, thread 03, chu kỳ 3s, timeout 10s).
+            \item Kiểm thử độc lập phân hệ A.
+        \end{tabitemize}\\
+        \hline
+        
+    \end{tabularx}
+\end{table}
