@@ -20,7 +20,12 @@ Luồng Broadcaster bật tùy chọn \texttt{SO\_BROADCAST = 1} và phát bản
                         Các peer quá hạn bị xóa khỏi danh sách và phát thông báo: \texttt{[*] <Name> went offline}.
 \end{itemize}
 
-% Chưa chèn sơ đồ.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/FlowChartUDPDiscovery.pdf}
+    \caption{Luồng UDP Discovery, cập nhật trạng thái tức thời và cơ chế xóa peer sau 10 giây timeout.}
+    \label{fig:FlowChartUDPDiscovery}
+\end{figure}
 
 \subsection{Giao thức đóng khung trên dòng byte TCP (\texttt{network/protocol.py})}
 Khác với UDP truyền theo từng datagram độc lập, 
@@ -31,7 +36,8 @@ Ngược lại, một tin nhắn lớn hoặc một file có thể bị tách th
 sẽ gây đọc thiếu byte và làm lệch toàn bộ khung tin phía sau.
 Để giải quyết triệt để, nhóm thiết kế bộ 04 khung tin tầng ứng dụng phân tách header bằng dấu | 
 và tính độ dài payload tuyệt đối theo số byte UTF-8/byte nhị phân:
-% Chưa chèn bảng.
+
+
 
 Hai hàm lõi bảo đảm không bao giờ đọc lấn payload hoặc đọc thiếu byte trong \texttt{network/protocol.py}:
 \lstinputlisting{code/Code030201.py}
