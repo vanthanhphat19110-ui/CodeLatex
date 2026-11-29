@@ -38,7 +38,78 @@ bảo đảm hành vi nhất quán 100%:
 \end{figure}
 
 \subsection{Tổng hợp 07 lệnh slash command và trực quan hóa giao diện.}
-% Chưa chèn bảng.
+
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.35}
+    \setlength{\tabcolsep}{4pt}
+    \footnotesize
+
+    \begin{tabularx}{\textwidth}{|
+        >{\centering\arraybackslash}m{2.0cm}|
+        >{\raggedright\arraybackslash}m{3.4cm}|
+        >{\raggedright\arraybackslash}X|
+        >{\raggedright\arraybackslash}m{3.3cm}|
+    }
+        \hline
+        \multicolumn{1}{|c|}{\textbf{Lệnh}} & 
+        \multicolumn{1}{c|}{\textbf{Tham số}} & 
+        \multicolumn{1}{c|}{\textbf{Mô tả hoạt động và quy ước phản hồi}} & 
+        \multicolumn{1}{c|}{\textbf{Thao tác chuột}} \\
+        \hline
+        
+        \texttt{/list} & 
+        Không có & 
+        In bảng căn cột thẳng hàng gồm số thứ tự 1-based, tên, \texttt{ip:port}, trạng thái, dấu \texttt{<- chatting} và \texttt{<n> unread}. & 
+        Quan sát cột trái \textbf{ONLINE USERS} \\
+        \hline
+        
+        \texttt{/chat} & 
+        \texttt{<name|number>} &
+        Tìm peer (theo số, tên không phân biệt hoa/thường hoặc \texttt{peer\_id}), mở/tái sử dụng TCP, reset \texttt{unread}, vẽ lịch sử kèm vạch đỏ \texttt{---- n unread ----}. & 
+        Click trực tiếp vào tên peer trên Sidebar \\
+        \hline
+        
+        \texttt{<any text>} & 
+        Văn bản bất kỳ (hỗ trợ UTF-8 tiếng Việt) & 
+        Gửi khung \texttt{MSG|} tới \texttt{active\_chat}; chỉ ghi vào lịch sử (\texttt{sender\_id="SELF"}) khi gửi thành công. & 
+        Nhập văn bản + bấm nút \textbf{Send} \\
+        \hline
+        
+        \texttt{/send} & 
+        \texttt{<file>} (hỗ trợ ngoặc kép chứa dấu cách \& \texttt{\textbackslash} Windows) & 
+        Kiểm tra tồn tại tệp, định dạng dung lượng (\texttt{B}/\texttt{KB}/\texttt{MB}/\texttt{GB}) và khởi chạy Thread 06 truyền file. & 
+        Bấm nút \textbf{Send File...} chọn tệp \\
+        \hline
+        
+        \texttt{/leave} & 
+        Không có & 
+        Gửi khung \texttt{BYE|}, đóng socket TCP với peer hiện tại, đưa giao diện về trạng thái chờ. & 
+        Bấm nút đỏ \textbf{Leave (/leave)} \\
+        \hline
+        
+        \texttt{/status} & 
+        \texttt{<online|away>} & 
+        Cập nhật \texttt{SharedState}, đánh thức Thread 02 phát UDP \texttt{HELLO} ngay và đồng bộ \texttt{QComboBox}. & 
+        Chọn trong \texttt{QComboBox} góc trên trái \\
+        \hline
+        
+        \texttt{/help} & 
+        Không có & 
+        Hiển thị bảng hướng dẫn sử dụng đầy đủ 07 lệnh kèm mẹo thao tác chuột. & 
+        (Gõ lệnh) \\
+        \hline
+        
+        \texttt{/quit} & 
+        Không có & 
+        Dừng UDP, gửi \texttt{BYE|} tới tất cả peer đang kết nối và thoát ứng dụng an toàn. & 
+        Bấm nút \textbf{X} cửa sổ hoặc Ctrl + C. \\
+        \hline
+    \end{tabularx}
+    \caption{Danh mục 07 lệnh slash command và thao tác GUI tương đương.}
+    \label{tab:SlashCommand}
+\end{table}
+
 Ngoài ra, MainWindow duy trì tập \texttt{\_rendered\_message\_ids} để tránh vẽ trùng lặp một tin nhắn khi tín hiệu từ hàng đợi \texttt{QueuedConnection} 
 đến sát thời điểm vừa chuyển cuộc trò chuyện, đồng thời quản lý từ điển \lstinline|_transfers[(peer_id, filename)]| cho phép thanh \texttt{QProgressBar} theo dõi 
 đồng thời nhiều lượt truyền file (hiển thị hậu tố (+k more) và tự ẩn sau 02 giây kể từ khi lượt cuối đạt 100\% Done).
