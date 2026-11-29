@@ -40,68 +40,68 @@ phát huy đúng ưu thế của từng giao thức:
         \multicolumn{1}{c|}{\textbf{Trạng thái}} \\
         \hline
         
-        1 & 
+        01 & 
         UDP Discovery, danh sách online và trạng thái. & 
         15\% & 
         \texttt{core/udp\_discovery.py} (\texttt{UDPDiscoveryService} -- thread 02, 03) + \texttt{core/shared\_state.py}; hỗ trợ phát ngay khi đổi trạng thái (\texttt{send\_immediate\_broadcast}). & 
         Hoàn thành \\
         \hline
         
-        2 & 
-        TCP Chat hai chiều, nhiều peers và bộ đếm \texttt{unread}. & 
+        02 & 
+        TCP chat hai chiều, nhiều peers và bộ đếm \texttt{unread}. & 
         20\% & 
         \texttt{network/tcp\_manager.py} (thread 04, 05); giữ kết nối đồng thời nhiều peers, lưu lịch sử riêng theo \texttt{peer\_id}, đếm \texttt{unread} và thông báo tức thời. & 
         Hoàn thành \\
         \hline
         
-        3 & 
+        03 & 
         Truyền file qua TCP có tiến độ (\%), lưu \texttt{downloads/}, chạy luồng riêng. & 
         15\% & 
         \texttt{network/file\_transfer.py} (thread 06, chunk 64 KB), \texttt{QProgressBar}, tự đổi tên \texttt{(1)}, \texttt{(2)} tránh ghi đè, chat/UI vẫn mượt trong lúc truyền. & 
         Hoàn thành \\
         \hline
         
-        4 & 
+        04 & 
         Giao diện không vỡ chữ khi tin nhắn đến lúc đang gõ. & 
         15\% & 
-        \texttt{ui/main\_window.py} (PySide6): tách biệt \texttt{QTextEdit} (read-only) và \texttt{HistoryLineEdit} (\texttt{QLineEdit}), cầu nối \texttt{AppSignals} (\texttt{QueuedConnection}), hỗ trợ đủ 7 lệnh + thao tác chuột. & 
+        \texttt{ui/main\_window.py} (PySide6): tách biệt \texttt{QTextEdit} (read-only) và \texttt{HistoryLineEdit} (\texttt{QLineEdit}), cầu nối \texttt{AppSignals} (\texttt{QueuedConnection}), hỗ trợ đủ 07 lệnh và thao tác chuột. & 
         Hoàn thành \\
         \hline
         
-        5 & 
+        05 & 
         Thiết kế giao thức và đóng khung (Protocol và Framing). & 
         10\% & 
         \texttt{network/protocol.py}: \texttt{HELLO|}, \texttt{MSG|<len>|<utf-8>}, \texttt{FILE|<name>|<size>|<bytes>}, \texttt{BYE|}; độ dài theo byte UTF-8, \texttt{recv\_exact()} chống dính/cắt gói. & 
         Hoàn thành \\
         \hline
         
-        6 & 
+        06 & 
         Xử lý lỗi và độ ổn định (Error Handling). & 
         10\% & 
         Xóa partial file (\texttt{os.remove}), phát hiện peer đóng ngang / offline, bắt lỗi trùng cổng (\texttt{WinError 10048}), xác thực tham số CLI, kiểm tra lệnh/file không hợp lệ, dọn socket idempotent. & 
         Hoàn thành \\
         \hline
         
-        7 & 
+        07 & 
         Báo cáo kĩ thuật (05 -- 10 trang) và ảnh Wireshark. & 
         10\% & 
-        \texttt{report.md} (tài liệu này) kèm phân tích kiến trúc, 06 luồng, framing, khó khăn/giải pháp, kết quả kiểm thử và khung phân tích 04 ảnh Wireshark. & 
+        \texttt{report.pdf} (tài liệu này) kèm phân tích kiến trúc, 06 luồng, framing, khó khăn, giải pháp, kết quả kiểm thử và khung phân tích 04 ảnh Wireshark. & 
         Hoàn thành \\
         \hline
         
-        8 & 
-        Live Demo (10 phút trên 2+ máy) và chất lượng mã nguồn & 
+        08 & 
+        Live demo (10 phút trên 2+ máy) và chất lượng mã nguồn & 
         5\% & 
         Kiến trúc tách 03 modules rõ ràng, \texttt{README.md}, \texttt{instruction.md}, \texttt{docs/demo\_script.md}, cấu hình VS Code \texttt{.vscode/launch.json} và 03 bộ test tự động. & 
         Hoàn thành \\
         \hline
     \end{tabularx}
     \caption{Đối chiếu yêu cầu chức năng và tiêu chí đánh giá với mức độ hoàn thành.}
-    \label{tab:criteria_comparison}
+    \label{tab:CriteriaComparison}
 \end{table}
 
 \subsection{Quy trình cộng tác và hợp đồng giao diện (Interface Contract).}
 Để ba thành viên phát triển song song trong hai tuần mà không phát sinh xung đột mã nguồn (Merge Conflict), 
-nhóm đã thống nhất trước bộ khung giao diện hàm (Interface Contract) trong \texttt{docs/overview.md} và tách biệt ranh giới thư mục (core/, network/, ui/). 
+nhóm đã thống nhất trước bộ khung giao diện hàm (Interface Contract) trong \texttt{docs/overview.md} và tách biệt ranh giới thư mục (\texttt{core/}, \texttt{network/}, \texttt{ui/}). 
 Mỗi thành viên làm việc trên nhánh Git riêng (feat/a-udp-discovery, feat/b-tcp-framing, feat/c-pyside6-ui), kiểm chứng độc lập bằng script mock (\texttt{tests/mock\_a\_discovery.py}, \texttt{tests/mock\_b\_protocol.py}, \texttt{tests/mock\_c\_ui.py}), 
 sau đó hợp nhất về nhánh main và thực hiện kiểm thử tích hợp end-to-end.

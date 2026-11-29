@@ -13,7 +13,7 @@
 \usepackage{ragged2e}
 \usepackage{makecell}
 \usepackage{float}
-\usepackage{newfloat}  % Tạo môi trường mới cho "Sơ đồ" tách riêng khỏi "Hình"
+\usepackage{newfloat}
 \usepackage{caption}
 
 % Gói quản lý tài liệu tham khảo chuẩn hiện đại.
@@ -84,18 +84,18 @@
     partopsep = 0pt
 }
 
-% Khai báo các ký tự vẽ cây thư mục và tiếng Việt có dấu cho môi trường listings
+% Khai báo các kí tự vẽ cây thư mục và tiếng Việt có dấu cho môi trường listings.
 \lstset{
-    basicstyle=\ttfamily\footnotesize,
-    frame=single,                     % Đóng khung viền đơn quanh khối thư mục
-    backgroundcolor=\color{gray!5},   % Nền xám rất nhạt dễ đọc
-    rulecolor=\color{gray!40},
-    breaklines=true,
-    columns=fullflexible,
-    keepspaces=true,
-    inputencoding=utf8,
-    extendedchars=true,
-    literate=
+    basicstyle = \ttfamily\footnotesize,
+    frame = single,                       % Đóng khung viền đơn quanh khối thư mục.
+    backgroundcolor = \color{gray!5},     % Nền xám rất nhạt dễ đọc.
+    rulecolor = \color{gray!40},
+    breaklines = true,
+    columns = fullflexible,
+    keepspaces = true,
+    inputencoding = utf8,
+    extendedchars = true,
+    literate =
         {├}{{\textsf{|}}}1
         {└}{{\textsf{+}}}1
         {─}{{\textsf{-}}}1
@@ -127,14 +127,20 @@
         {Ý}{{\'Y}}1 {Ỳ}{{\`Y}}1 {Ỷ}{{\h{Y}}}1 {Ỹ}{{\~Y}}1 {Ỵ}{{\d{Y}}}1
 }
 
-% 01. Định nghĩa môi trường \begin{diagram}...\end{diagram} cho sơ đồ.
+% Định nghĩa môi trường \begin{diagram}...\end{diagram} cho sơ đồ.
 \DeclareFloatingEnvironment[
     fileext = lod,
-    listname = {Danh mục sơ đồ},
+    listname = {Danh mục sơ đồ.},
     name = {Sơ đồ},
     placement = htbp
 ]{diagram}
 
-% 02. Đặt tên tiếng Việt cho danh mục bảng và hình ảnh.
-\renewcommand{\listtablename}{Danh mục bảng}
-\renewcommand{\listfigurename}{Danh mục hình ảnh}
+\addto\captionsvietnamese{%
+    \renewcommand{\listtablename}{Danh mục bảng.}%
+    \renewcommand{\listfigurename}{Danh mục hình ảnh.}%
+}
+
+% Đánh số thứ tự theo chương.
+\counterwithin{figure}{section}
+\counterwithin{table}{section}
+\counterwithin{diagram}{section}

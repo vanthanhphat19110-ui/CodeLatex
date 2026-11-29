@@ -1,2 +1,2 @@
-\contentsline {diagram}{\numberline {1}{\ignorespaces Luồng UDP Discovery, cập nhật trạng thái tức thời và cơ chế xóa peer sau 10 giây timeout.}}{11}{diagram.caption.9}%
-\contentsline {diagram}{\numberline {2}{\ignorespaces Luồng kết nối TCP có định danh \texttt {HELLO|}, xử lý tin nhắn chưa đọc (unread) và truyền nhận file bất đồng bộ.}}{13}{diagram.caption.11}%
+\contentsline {diagram}{\numberline {3.1}{\ignorespaces Luồng UDP Discovery, cập nhật trạng thái tức thời và cơ chế xóa peer sau 10 giây timeout.}}{11}{diagram.caption.9}%
+\contentsline {diagram}{\numberline {3.2}{\ignorespaces Luồng kết nối TCP có định danh \texttt {HELLO|}, xử lý tin nhắn chưa đọc (unread) và truyền nhận file bất đồng bộ.}}{13}{diagram.caption.11}%

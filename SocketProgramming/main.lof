@@ -1,7 +1,7 @@
 \babel@toc {vietnamese}{}\relax 
-\contentsline {figure}{\numberline {1}{\ignorespaces Kiến trúc tổng thể 03 phân hệ và tương tác giữa 06 luồng xử lý.}}{7}{figure.caption.7}%
-\contentsline {figure}{\numberline {2}{\ignorespaces Luồng xử lý lệnh trong CommandParser và đồng bộ thao tác trên GUI.}}{15}{figure.caption.12}%
-\contentsline {figure}{\numberline {3}{\ignorespaces Gói tin UDP Broadcast mang thông điệp \texttt {HELLO|<name>|<tcp\_port>|<status>} gửi định kỳ 03 giây tới cổng 9999.}}{17}{figure.caption.14}%
-\contentsline {figure}{\numberline {4}{\ignorespaces Ba gói tin thiết lập kết nối TCP (\texttt {[SYN]} → \texttt {[SYN, ACK]} → \texttt {[ACK])} giữa cổng tạm của Quyên và cổng lắng nghe 5002 của Diễm.}}{19}{figure.caption.17}%
-\contentsline {figure}{\numberline {5}{\ignorespaces Nội dung TCP Stream cho thấy khung định danh \texttt {HELLO|...} và khung tin nhắn \texttt {MSG|16|Xin chào Diễm} (16 bytes UTF-8 cho 13 kí tự).}}{20}{figure.caption.18}%
-\contentsline {figure}{\numberline {6}{\ignorespaces Khung \texttt {FILE|<filename>|<filesize>|} theo sau bởi chuỗi TCP segment dữ liệu và khung \texttt {BYE|} kèm cặp \texttt {[FIN, ACK]} khi rời phòng chat.}}{23}{figure.caption.23}%
+\contentsline {figure}{\numberline {2.1}{\ignorespaces Kiến trúc tổng thể 03 phân hệ và tương tác giữa 06 luồng xử lý.}}{7}{figure.caption.7}%
+\contentsline {figure}{\numberline {4.1}{\ignorespaces Luồng xử lý lệnh trong CommandParser và đồng bộ thao tác trên GUI.}}{15}{figure.caption.12}%
+\contentsline {figure}{\numberline {5.1}{\ignorespaces Gói tin UDP Broadcast mang thông điệp \texttt {HELLO|<name>|<tcp\_port>|<status>} gửi định kỳ 03 giây tới cổng 9999.}}{17}{figure.caption.14}%
+\contentsline {figure}{\numberline {5.2}{\ignorespaces Ba gói tin thiết lập kết nối TCP (\texttt {[SYN]} → \texttt {[SYN, ACK]} → \texttt {[ACK])} giữa cổng tạm của Quyên và cổng lắng nghe 5002 của Diễm.}}{19}{figure.caption.17}%
+\contentsline {figure}{\numberline {5.3}{\ignorespaces Nội dung TCP Stream cho thấy khung định danh \texttt {HELLO|...} và khung tin nhắn \texttt {MSG|16|Xin chào Diễm} (16 bytes UTF-8 cho 13 kí tự).}}{20}{figure.caption.18}%
+\contentsline {figure}{\numberline {5.4}{\ignorespaces Khung \texttt {FILE|<filename>|<filesize>|} theo sau bởi chuỗi TCP segment dữ liệu và khung \texttt {BYE|} kèm cặp \texttt {[FIN, ACK]} khi rời phòng chat.}}{23}{figure.caption.23}%
