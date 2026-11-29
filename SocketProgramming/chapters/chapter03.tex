@@ -22,9 +22,9 @@ Luồng Broadcaster bật tùy chọn \texttt{SO\_BROADCAST = 1} và phát bản
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{images/FlowChartUDPDiscovery.pdf}
+    \includegraphics[width=\textwidth]{images/SequenceDiagramUDPDiscovery.pdf}
     \caption{Luồng UDP Discovery, cập nhật trạng thái tức thời và cơ chế xóa peer sau 10 giây timeout.}
-    \label{fig:FlowChartUDPDiscovery}
+    \label{fig:SequenceDiagramUDPDiscovery}
 \end{figure}
 
 \subsection{Giao thức đóng khung trên dòng byte TCP (\texttt{network/protocol.py})}
@@ -99,7 +99,13 @@ hệ thống không đóng các kết nối TCP tới những peer khác trừ k
 Nhờ vậy, tin nhắn đến từ các peer khác vẫn được thread 05 tương ứng tiếp nhận, lưu vào \lstinline|SharedState._histories[peer_id]|, 
 tự động tăng \lstinline|unread_counts[peer_id]|, phát thông báo: \texttt{[*] New message from <Tên> (<n> unread).} 
 và hiển thị badge đỏ trên sidebar mà không làm lẫn nội dung phòng chat hiện tại.
-% Chưa chèn sơ đồ.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{images/SequenceDiagramTCPConnection.pdf}
+    \caption{Luồng kết nối TCP có định danh \texttt{HELLO|}, xử lý tin nhắn chưa đọc (unread) và truyền nhận file bất đồng bộ.}
+    \label{fig:SequenceDiagramTCPConnection}
+\end{figure}
 
 Cơ chế bảo toàn dữ liệu và xóa file lỗi (Partial File Cleanup) trong \texttt{network/file\_transfer.py}:
 \begin{itemize}
