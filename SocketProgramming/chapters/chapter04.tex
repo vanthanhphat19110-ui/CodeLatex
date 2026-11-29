@@ -8,18 +8,18 @@ nhóm xây dựng giao diện đồ họa bằng PySide6 (\texttt{ui/main\_windo
 
 \begin{enumerate}
     \item \textbf{Tách biệt vật lý hai vùng điều khiển:} 
-           Khung lịch sử trò chuyện là một QTextEdit chỉ đọc (\lstinline|setReadOnly(True)|, 
+           khung lịch sử trò chuyện là một \texttt{QTextEdit} chỉ đọc (\lstinline|setReadOnly(True)|, 
            giới hạn \texttt{MAX\_CHAT\_BLOCKS = 5000} để ổn định RAM), hoàn toàn tách biệt với ô nhập liệu \texttt{HistoryLineEdit} 
            (kế thừa QLineEdit, hỗ trợ phím mũi tên ↑/↓ gọi lại tối đa 100 lệnh/tin nhắn cũ và bảo lưu bản nháp đang gõ dở).
     \item \textbf{Cập nhật thông minh không giành focus:} 
-           Khi tin nhắn đến qua AppSignals, \lstinline|_append_html()| chỉ ghi HTML vào QTextEdit 
+           khi tin nhắn đến qua \texttt{AppSignals}, \lstinline|_append_html()| chỉ ghi HTML vào \texttt{QTextEdit} 
            (và chỉ tự động cuộn xuống cuối nếu người dùng đang ở cuối khung chat, tránh giật màn hình khi đang kéo lên đọc tin cũ), 
            tuyệt đối không chạm tới nội dung, vị trí con trỏ hay trạng thái focus của \texttt{message\_input}.
 \end{enumerate}
 
 \subsection{Đồng bộ hai chiều chuột và lệnh thông qua CommandParser.}
 Mọi tương tác trên giao diện (dù là gõ phím hay bấm chuột) đều đi qua duy nhất một cổng điều phối là \lstinline|CommandParser.handle_user_input()|, 
-bảo đảm hành vi nhất quán 100%:
+bảo đảm hành vi nhất quán 100\%:
 
 \begin{itemize}
     \item[\textbullet] Click một peer trên sidebar → phát lệnh \texttt{/chat <peer\_id>}.
@@ -61,37 +61,37 @@ bảo đảm hành vi nhất quán 100%:
         \texttt{/list} & 
         Không có & 
         In bảng căn cột thẳng hàng gồm số thứ tự 1-based, tên, \texttt{ip:port}, trạng thái, dấu \texttt{<- chatting} và \texttt{<n> unread}. & 
-        Quan sát cột trái \textbf{ONLINE USERS} \\
+        Quan sát cột trái \textbf{ONLINE USERS}. \\
         \hline
         
         \texttt{/chat} & 
         \texttt{<name|number>} &
         Tìm peer (theo số, tên không phân biệt hoa/thường hoặc \texttt{peer\_id}), mở/tái sử dụng TCP, reset \texttt{unread}, vẽ lịch sử kèm vạch đỏ \texttt{---- n unread ----}. & 
-        Click trực tiếp vào tên peer trên Sidebar \\
+        Click trực tiếp vào tên peer trên sidebar. \\
         \hline
         
         \texttt{<any text>} & 
         Văn bản bất kỳ (hỗ trợ UTF-8 tiếng Việt) & 
         Gửi khung \texttt{MSG|} tới \texttt{active\_chat}; chỉ ghi vào lịch sử (\texttt{sender\_id="SELF"}) khi gửi thành công. & 
-        Nhập văn bản + bấm nút \textbf{Send} \\
+        Nhập văn bản + bấm nút \textbf{Send}. \\
         \hline
         
         \texttt{/send} & 
         \texttt{<file>} (hỗ trợ ngoặc kép chứa dấu cách \& \texttt{\textbackslash} Windows) & 
-        Kiểm tra tồn tại tệp, định dạng dung lượng (\texttt{B}/\texttt{KB}/\texttt{MB}/\texttt{GB}) và khởi chạy Thread 06 truyền file. & 
-        Bấm nút \textbf{Send File...} chọn tệp \\
+        Kiểm tra tồn tại tệp, định dạng dung lượng (B/KB/MB/GB) và khởi chạy thread 06 truyền file. & 
+        Bấm nút \textbf{Send File...} chọn tệp. \\
         \hline
         
         \texttt{/leave} & 
         Không có & 
         Gửi khung \texttt{BYE|}, đóng socket TCP với peer hiện tại, đưa giao diện về trạng thái chờ. & 
-        Bấm nút đỏ \textbf{Leave (/leave)} \\
+        Bấm nút đỏ \textbf{Leave (/leave)}. \\
         \hline
         
         \texttt{/status} & 
         \texttt{<online|away>} & 
-        Cập nhật \texttt{SharedState}, đánh thức Thread 02 phát UDP \texttt{HELLO} ngay và đồng bộ \texttt{QComboBox}. & 
-        Chọn trong \texttt{QComboBox} góc trên trái \\
+        Cập nhật \texttt{SharedState}, đánh thức thread 02 phát UDP \texttt{HELLO|} ngay và đồng bộ \texttt{QComboBox}. & 
+        Chọn trong \texttt{QComboBox} góc trên trái. \\
         \hline
         
         \texttt{/help} & 
