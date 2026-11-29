@@ -37,7 +37,58 @@ sẽ gây đọc thiếu byte và làm lệch toàn bộ khung tin phía sau.
 Để giải quyết triệt để, nhóm thiết kế bộ 04 khung tin tầng ứng dụng phân tách header bằng dấu | 
 và tính độ dài payload tuyệt đối theo số byte UTF-8/byte nhị phân:
 
+\begin{table}[H]
+    \centering
+    \renewcommand{\arraystretch}{1.35}
+    \setlength{\tabcolsep}{4pt}
+    \footnotesize
 
+    \begin{tabularx}{\textwidth}{|
+        >{\raggedright\arraybackslash}m{3.0cm}|
+        >{\centering\arraybackslash}m{1.2cm}|
+        >{\raggedright\arraybackslash}m{5.0cm}|
+        >{\raggedright\arraybackslash}X|
+    }
+        \hline
+        \multicolumn{1}{|c|}{\textbf{Loại khung}} & 
+        \multicolumn{1}{c|}{\textbf{Giao thức}} & 
+        \multicolumn{1}{c|}{\textbf{Cấu trúc khung (Wire Format)}} & 
+        \multicolumn{1}{c|}{\textbf{Mục đích và quy tắc xử lý}} \\
+        \hline
+        
+        \textbf{UDP Presence} & 
+        UDP & 
+        \texttt{HELLO|\allowbreak<name>|\allowbreak<tcp\_port>|\allowbreak<status>} & 
+        Quảng bá định kỳ 03s trên cổng \texttt{9999}. Ký tự \texttt{|} trong tên được lọc/thay bằng \texttt{\_}. \\
+        \hline
+        
+        \textbf{TCP Handshake} & 
+        TCP & 
+        \texttt{HELLO|\allowbreak<name>|\allowbreak<tcp\_port>|\allowbreak<status>|} & 
+        Gửi \textbf{ngay sau \texttt{sock.connect()}} để bên nhận biết chính xác cổng TCP lắng nghe của bên gửi và gắn lại đúng \texttt{peer\_id} (khắc phục lỗi trùng IP khi chạy nhiều peer trên 1 máy). \\
+        \hline
+        
+        \textbf{TCP Chat} & 
+        TCP & 
+        \texttt{MSG|\allowbreak<length\_in\_bytes>|\allowbreak<utf-8 bytes>} & 
+        \texttt{<length\_in\_bytes> = len(text.encode("utf-8"))}. Bên nhận gọi \texttt{recv\_exact(sock, length)} rồi giải mã UTF-8. \\
+        \hline
+        
+        \textbf{TCP File} & 
+        TCP & 
+        \texttt{FILE|\allowbreak<filename>|\allowbreak<size\_in\_bytes>|\allowbreak<raw bytes>} & 
+        Tên file được rút gọn bằng \texttt{os.path.basename()} (chống Path Traversal) và thay \texttt{|} bằng \texttt{\_}. Đọc phần thân theo từng chunk \texttt{64 KB} bằng \texttt{recv\_exact()}. \\
+        \hline
+        
+        \textbf{TCP Disconnect} & 
+        TCP & 
+        \texttt{BYE|} & 
+        Thông báo ngắt phiên chat lịch sự khi người dùng chạy \texttt{/leave} hoặc \texttt{/quit}. \\
+        \hline
+    \end{tabularx}
+    \caption{Đặc tả giao thức tầng ứng dụng (UDP \& TCP Message Framing).}
+    \label{tab:protocol_framing}
+\end{table}
 
 Hai hàm lõi bảo đảm không bao giờ đọc lấn payload hoặc đọc thiếu byte trong \texttt{network/protocol.py}:
 \lstinputlisting{code/Code030201.py}
