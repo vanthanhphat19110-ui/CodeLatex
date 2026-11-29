@@ -49,7 +49,7 @@ Toàn bộ lệnh dưới đây được thực thi thực tế trên phiên b�
         \textbf{Phân hệ B -- Protocol, TCP, File}\newline
         \texttt{.\textbackslash.venv\textbackslash Scripts\textbackslash python.exe -m tests.mock\_b\_protocol} & 
         (1) Bóc tách 03 khung \texttt{MSG|} (tiếng Việt UTF-8 + emoji), \texttt{FILE|} (lọc \texttt{|}), \texttt{BYE|} bắn dính liền trên 01 TCP stream; (2) Gửi song song 50 tin nhắn + file nhị phân ngẫu nhiên \texttt{01 MB} (\texttt{1,048,576 bytes}) giữa 02 \texttt{TCPConnectionManager} thật; (3) Ngắt kết nối ngang khi file \texttt{5 MB} mới truyền \texttt{100 KB} $\rightarrow$ tự xóa \texttt{corrupted\_video.mp4}. & 
-        \textbf{3/3 kịch bản PASS}\newline (50/50 tin nhắn, 100\% khớp byte file, xóa sạch file lỗi, exit code \texttt{0}) \\
+        \textbf{3/3 PASS}\newline (50/50 tin nhắn, 100\% khớp byte file, xóa sạch file lỗi, exit code \texttt{0}) \\
         \hline
         
         04 & 
