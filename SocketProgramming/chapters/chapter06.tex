@@ -88,56 +88,56 @@ Nhóm đã kiểm chứng đầy đủ 08 nhóm kịch bản tích hợp đượ
         \hline
         
         01 & 
-        \textbf{UDP Discovery \& \texttt{/list}, \texttt{/help}} & 
+        UDP Discovery, \texttt{/list}, \texttt{/help}. & 
         Chạy 3 peer \texttt{Quyen} (\texttt{5001}), \texttt{Diem} (\texttt{5002}), \texttt{Phat} (\texttt{5003}) trên 1 máy (VS Code \texttt{F5}) và 2 máy LAN/Wi-Fi. & 
         Các peer tự thấy nhau trong $\leq 3$ giây, hiện đúng IP thật, port TCP và số thứ tự đồng bộ giữa Sidebar và \texttt{/list}. & 
         Đạt \\
         \hline
         
         02 & 
-        \textbf{Đổi trạng thái \texttt{online} / \texttt{away}} & 
+        Đổi trạng thái \texttt{online}/\texttt{away}. & 
         Thử cả lệnh \texttt{/status away} và chọn trực tiếp trên \texttt{QComboBox}. & 
         Máy kia cập nhật chấm màu vàng cam ngay lập tức (không phải đợi 3s) và đồng bộ lại ComboBox 2 chiều. & 
         Đạt \\
         \hline
         
         03 & 
-        \textbf{Chat 2 chiều, nhiều Peer \& \texttt{unread}} & 
+        Chat hai chiều, nhiều peers, \texttt{unread}. & 
         Quyên chat với Diễm; Phát nhắn 2 tin tới Quyên; Quyên chuyển sang Phát. & 
         Tin của Phát không trộn vào khung Diễm; hiện thông báo \texttt{(1 unread)} $\rightarrow$ \texttt{(2 unread)} + badge đỏ \texttt{2}; khi chuyển sang Phát hiện vạch đỏ \texttt{---- 2 unread ----} và xóa badge. & 
         Đạt \\
         \hline
         
         04 & 
-        \textbf{Không vỡ chữ khi tin nhắn đến} & 
+        Không vỡ chữ khi tin nhắn đến. & 
         Quyên gõ dở câu dài và đặt con trỏ giữa câu; Diễm gửi liên tiếp nhiều tin tiếng Việt có dấu. & 
         Tin nhắn hiện tức thì ở khung trên; chuỗi gõ dở và vị trí con trỏ trong \texttt{HistoryLineEdit} giữ nguyên 100\%. & 
         Đạt \\
         \hline
         
         05 & 
-        \textbf{Truyền file thực tế qua LAN \& Chống ghi đè} & 
+        Truyền file thực tế qua LAN và chống ghi đè. & 
         Gửi tài liệu dung lượng lớn thực tế qua mạng LAN (\texttt{Bài báo cáo.docx} -- \texttt{20,757,326 bytes} $\approx$ \texttt{19.8 MB}) và gửi lặp lại file trùng tên. & 
         Thanh \texttt{QProgressBar} chạy mượt tới \texttt{100\% Done}, tệp lưu nguyên vẹn trong \texttt{downloads/} và mở bình thường; gửi lần 2 tự lưu thành tên \texttt{(1)}. & 
         Đạt \\
         \hline
         
         06 & 
-        \textbf{Ngắt kết nối ngang khi truyền file} & 
+        Ngắt kết nối ngang khi truyền file. & 
         Gửi file lớn \texttt{50 MB} và bấm \texttt{X} tắt cửa sổ bên gửi ở khoảng \texttt{30\%}. & 
         Bên nhận báo lỗi đỏ, thanh tiến độ chuyển \texttt{failed} rồi ẩn, file dở dang trong \texttt{downloads/} bị xóa sạch hoàn toàn. & 
         Đạt \\
         \hline
         
         07 & 
-        \textbf{Timeout 10s \& Bẫy lỗi đầu vào} & 
+        Timeout 10s và bẫy lỗi đầu vào. & 
         Tắt ngang một peer, thử \texttt{/abc}, \texttt{/chat} thiếu tham số, \texttt{/chat NguoiLa}, \texttt{/send} file không tồn tại, mở trùng cổng TCP \texttt{5000}. & 
         Đúng \texttt{10s} sau khi peer tắt, hệ thống báo \texttt{[*] ... went offline} và xóa khỏi Sidebar; các lệnh lỗi báo \texttt{[!]} rõ ràng; trùng cổng hiện \texttt{QMessageBox.critical} và thoát sạch. & 
         Đạt \\
         \hline
         
         08 & 
-        \textbf{Đóng phiên \& Thoát an toàn} & 
+        Đóng phiên và thoát an toàn. & 
         Thử \texttt{/leave}, \texttt{/quit}, nút \texttt{X} và \texttt{Ctrl+C}. & 
         Gửi \texttt{BYE|} tới các peer liên quan, đóng toàn bộ socket và luồng daemon mà không còn tiến trình treo. & 
         Đạt \\
