@@ -4,41 +4,48 @@
 
 \begin{lstlisting}
 Socket_LanChatFileSharing/
-|-- .vscode/launch.json         
-|-- core/                       
-|   |-- models.py             
-|   |-- shared_state.py         
-|   +-- udp_discovery.py         
-|-- network/                   
-|   |-- protocol.py         
-|   |-- tcp_manager.py         
-|   +-- file_transfer.py        
-|-- ui/                      
-|   |-- qt_signals.py           
-|   |-- command_parser.py      
-|   +-- main_window.py        
-|-- tests/                     
-|-- docs/                       
-|-- downloads/                 
-|-- main.py                    
-|-- instruction.md             
-|-- README.md                   
-+-- requirements.txt          
+|-- .vscode/launch.json
+|-- core/
+|   |-- models.py
+|   |-- shared_state.py
+|   +-- udp_discovery.py
+|-- network/
+|   |-- protocol.py
+|   |-- tcp_manager.py
+|   +-- file_transfer.py
+|-- ui/
+|   |-- qt_signals.py
+|   |-- command_parser.py
+|   +-- main_window.py
+|-- tests/
+|   |-- mock_a_discovery.py
+|   |-- mock_b_protocol.py
+|   +-- mock_c_ui.py
+|-- docs/
+|   |-- demo_script.md
+|   |-- overview.md
+|   +-- plan.md
+|-- downloads/
+|-- main.py
+|-- instruction.md
+|-- report.md
+|-- README.md
++-- requirements.txt
 \end{lstlisting}
 
 \subsection{Sơ đồ kiến trúc tổng thể và mô hình 06 luồng.}
 Hệ thống tuân thủ chặt chẽ mô hình 06 luồng do đề bài đề xuất. 
-Toàn bộ các luồng nền (thread 02 -- 06) tuyệt đối không import Qt ở tầng core/ và network/. 
-Thay vào đó, chúng nhận một đối tượng signals theo kiểu duck-typing (AppSignals) để phát sự kiện bất đồng bộ về Main GUI Thread.
+Toàn bộ các luồng nền (thread 02 -- 06) tuyệt đối không import Qt ở tầng \texttt{core/} và \texttt{network/}. 
+Thay vào đó, chúng nhận một đối tượng signals theo kiểu duck-typing (\texttt{AppSignals}) để phát sự kiện bất đồng bộ về Main GUI Thread.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{images/FlowChart06Thread.pdf}
+    \includegraphics[width = \textwidth]{images/FlowChart06Thread.pdf}
     \caption{Kiến trúc tổng thể 03 phân hệ và tương tác giữa 06 luồng xử lý.}
     \label{fig:FlowChart06Thread}
 \end{figure}
 
-\subsection{Chi tiết trách nhiệm của 06 luồng (Thread Model).}
+\subsection{Nhiệm vụ cụ thể của mô hình 06 luồng (Thread Model).}
 
 \begin{table}[H]
     \centering
@@ -57,7 +64,7 @@ Thay vào đó, chúng nhận một đối tượng signals theo kiểu duck-typ
         \multicolumn{1}{|c|}{\textbf{Luồng}} & 
         \multicolumn{1}{c|}{\textbf{Tên trong mã nguồn}} & 
         \multicolumn{1}{c|}{\textbf{Chờ sự kiện gì ?}} & 
-        \multicolumn{1}{c|}{\textbf{Trách nhiệm chính}} & 
+        \multicolumn{1}{c|}{\textbf{Nhiệm vụ cụ thể}} & 
         \multicolumn{1}{c|}{\textbf{Daemon}} \\
         \hline
         
@@ -97,13 +104,13 @@ Thay vào đó, chúng nhận một đối tượng signals theo kiểu duck-typ
         \hline
         
         \textbf{Thread 06} & 
-        \texttt{FileSender-<peer\_id>}& 
+        FileSender-<peer\_id> & 
         Đọc đĩa theo chunk \texttt{64 KB}, sock.sendall() & 
-        Truyền header \texttt{FILE|} cùng dữ liệu nhị phân bất đồng bộ không làm đơ giao diện; phát tín hiệu tiến độ \texttt{\%} lên \texttt{QProgressBar}. & 
+        Truyền header \texttt{FILE|} cùng dữ liệu nhị phân bất đồng bộ không làm đơ giao diện; phát tín hiệu tiến độ \% lên \texttt{QProgressBar}. & 
         Có \\
         \hline
     \end{tabularx}
-    \caption{Phân rã trách nhiệm mô hình 06 luồng xử lý đồng thời (Thread Model).}
+    \caption{Nhiệm vụ cụ thể của mô hình 06 luồng xử lý đồng thời (Thread Model).}
     \label{tab:thread_model}
 \end{table}
 
@@ -117,18 +124,18 @@ dự án áp dụng 03 tầng bảo vệ đồng thời:
            SharedState dùng khóa tái nhập RLock (cho phép một phương thức như \lstinline|get_active_chat()| gọi lồng \lstinline|get_peer()| trong cùng luồng mà không bị deadlock). 
            Quan trọng hơn, các hàm đọc luôn trả về bản sao mới bằng \lstinline|dataclasses.replace(p)| hoặc \lstinline|list(...)| để các luồng bên ngoài đọc an toàn mà không giữ khóa lâu:
            \lstinputlisting{code/Code020401.py}
-	\item \textbf{Bảo vệ bảng socket và đồng bộ ghi byte trên TCP (\texttt{network/tcp\_manager.py}):}
+	\item \textbf{Bảo vệ bảng socket và đồng bộ ghi bytes trên TCP (\texttt{network/tcp\_manager.py}):}
            \begin{itemize}
             \item[\textbullet] \lstinline|self._conn_lock| bảo vệ hai từ điển \lstinline|self._connections(peer_id -> socket)| và \lstinline|self._send_locks (peer_id -> threading.Lock)|.
             \item[\textbullet] Mỗi peer sở hữu một khóa ghi riêng \lstinline|send_lock|. Cả \lstinline|send_text_message()|, \lstinline|disconnect_peer()| và \lstinline|_send_file_worker()| 
                                đều phải chiếm \lstinline|send_lock| trước khi gọi \lstinline|sock.sendall()|, 
                                ngăn tuyệt đối tình trạng hai luồng ghi xen kẽ byte làm hỏng cấu trúc khung trên đường truyền TCP.
            \end{itemize}
-	\item \textbf{Cầu nối tín hiệu đa luồng AppSignals (\texttt{ui/qt\_signals.py}):}
+	\item \textbf{Cầu nối tín hiệu đa luồng \texttt{AppSignals} (\texttt{ui/qt\_signals.py}):}
 
            Trong Qt/PySide6, mọi thao tác cập nhật widget chỉ được phép thực thi trên Main Thread. 
-           AppSignals kế thừa QObject và được khởi tạo trên thread 01. Khi thread 02 -- 06 gọi \lstinline|signals.<ten>.emit(...)|, 
-           Qt tự động áp dụng Qt.QueuedConnection: đóng gói tham số vào hàng đợi sự kiện (Event Queue) của Main Thread để các @Slot trong MainWindow xử lý tuần tự, 
+           \texttt{AppSignals} kế thừa \texttt{QObject} và được khởi tạo trên thread 01. Khi thread 02 -- 06 gọi \lstinline|signals.<ten>.emit(...)|, 
+           Qt tự động áp dụng \texttt{Qt.QueuedConnection}: đóng gói tham số vào hàng đợi sự kiện (Event Queue) của Main Thread để các @Slot trong MainWindow xử lý tuần tự, 
            loại bỏ hoàn toàn race condition hay crash GUI:
            \lstinputlisting{code/Code020402.py}
 \end{enumerate}
@@ -139,11 +146,11 @@ dự án áp dụng 03 tầng bảo vệ đồng thời:
 \begin{itemize}
     \item[\textbullet] \textbf{Xác thực tham số dòng lệnh:} \lstinline|--port| và \lstinline|--udp-port| phải thuộc 1..65535; \lstinline|--name| không rỗng, 
                        tối đa 32 kí tự và cấm chứa kí tự phân tách giao thức | hoặc xuống dòng (\textbackslash{}n, \textbackslash{}r).
-    \item[\textbullet] \textbf{Tách tham số khỏi Qt:} chỉ truyền \lstinline|sys.argv[:1]| vào QApplication để tránh cờ \lstinline|--name|, 
+    \item[\textbullet] \textbf{Tách tham số khỏi Qt:} chỉ truyền \lstinline|sys.argv[:1]| vào \texttt{QApplication} để tránh cờ \lstinline|--name|, 
                        \lstinline|--port|, \lstinline|--broadcast| xung đột với tham số nội bộ của Qt.
     \item[\textbullet] \textbf{Bắt lỗi chiếm cổng (OSError):} bọc \lstinline|tcp_manager.start_server()| và \lstinline|udp_service.start()|; nếu gặp lỗi cổng bận (như WinError 10048), 
-                        ứng dụng hiển thị hộp thoại QMessageBox.critical, dọn tài nguyên và thoát với mã 1.
-    \item[\textbullet] \textbf{Thoát sạch và bất biến (Idempotent Shutdown):} đăng ký \lstinline|_install_ctrl_c_handler(app)| (dùng QTimer 300ms để trả quyền cho trình thông dịch Python xử lý SIGINT), 
+                        ứng dụng hiển thị hộp thoại \texttt{QMessageBox.critical}, dọn tài nguyên và thoát với mã 1.
+    \item[\textbullet] \textbf{Thoát sạch và bất biến (Idempotent Shutdown):} đăng ký \lstinline|_install_ctrl_c_handler(app)| (dùng \texttt{QTimer} 300ms để trả quyền cho trình thông dịch Python xử lý SIGINT), 
                         kết hợp closeEvent (nút X) và lệnh \texttt{/quit}. Tất cả đều gọi \lstinline|command_parser.shutdown()| -- chỉ thực thi \lstinline|udp_service.stop()| và \lstinline|tcp_manager.stop_all()| 
-                        (gửi BYE| tới mọi peer) đúng một lần duy nhất nhờ cờ \lstinline|self._is_shut_down|.
+                        (gửi \texttt{BYE|} tới mọi peer) đúng một lần duy nhất nhờ cờ \lstinline|self._is_shut_down|.
 \end{itemize}
