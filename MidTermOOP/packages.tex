@@ -1,0 +1,50 @@
+% Hỗ trợ tiếng Việt chuẩn Unicode (tương thích xeLaTeX).
+\usepackage{fontspec}
+\setmonofont{Consolas}                                % Phông chữ đơn cách (monospace) cho code C++.
+\usepackage[vietnamese]{babel}
+
+% Căn lề trang giấy chuẩn báo cáo.
+\usepackage[vmargin = 1.0cm, hmargin = 1.0cm]{geometry}
+
+% Gói định nghĩa màu sắc và hiển thị mã nguồn.
+\usepackage{xcolor}
+\usepackage{listings}
+
+% Khai báo bảng màu (phong cách Visual Studio Code / IDE sáng).
+\definecolor{codegreen}{rgb}{0,0.5,0}               % Màu chú thích (comment).
+\definecolor{codegray}{rgb}{0.45,0.45,0.45}         % Màu số dòng (line number).
+\definecolor{codered}{rgb}{0.76,0.07,0.07}          % Màu chuỗi ký tự (string).
+\definecolor{codeblue}{rgb}{0,0,0.85}               % Màu từ khóa C++ (keyword).
+\definecolor{backcolour}{rgb}{0.97,0.97,0.98}       % Màu nền khung code.
+\definecolor{framecolour}{rgb}{0.8,0.8,0.85}        % Màu viền khung.
+
+% Thiết lập cấu hình hiển thị chung cho ngôn ngữ C++.
+\lstdefinestyle{cppstyle}{
+    language = C++,
+    backgroundcolor = \color{backcolour},   
+    commentstyle = \color{codegreen}\itshape,
+    keywordstyle = \color{codeblue}\bfseries,
+    numberstyle = \tiny\color{codegray},
+    stringstyle = \color{codered},
+    basicstyle = \ttfamily\footnotesize,            % Font chữ đơn cách (monospace), cỡ nhỏ vừa phải.
+    breakatwhitespace = false,         
+    breaklines=true,                                % Tự động ngắt dòng nếu code quá dài.
+    captionpos = t,                                 % Đặt tiêu đề (caption) ở phía trên khung code.
+    keepspaces = true,                              % Giữ nguyên khoảng trắng và thụt lề.
+    numbers = left,                                 % Đánh số dòng ở bên trái.
+    numbersep = 8pt,                                % Khoảng cách từ số dòng đến nội dung code.
+    showspaces = false,                
+    showstringspaces = false,
+    showtabs = false,                  
+    tabsize = 4,                                    % Độ rộng phím Tab = 4 khoảng trắng.
+    frame = single,                                 % Đóng khung viền đơn xung quanh đoạn code.
+    rulecolor = \color{framecolour},                % Màu của viền khung.
+    xleftmargin = 12pt,                             % Căn lề trái để số dòng không tràn ra ngoài lề giấy.
+    framexleftmargin = 12pt
+}
+
+% Áp dụng cấu hình trên làm mặc định.
+\lstset{style = cppstyle}
+
+% Đổi nhãn mặc định "Listing" thành "Mã nguồn".
+\renewcommand{\lstlistingname}{Mã nguồn}

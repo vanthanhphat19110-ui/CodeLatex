@@ -2,7 +2,6 @@ OOP_W0610/*
 !OOP_W0610/main.tex
 !OOP_W0610/packages.tex
 !OOP_W0610/references.bib
-!OOP_W0610/main.pdf
 !OOP_W0610/chapters/aideclaration.tex
 !OOP_W0610/chapters/cau01.tex
 !OOP_W0610/chapters/cau02.tex
@@ -42,9 +41,13 @@ SocketProgramming/*
 !SocketProgramming/main.tex
 !SocketProgramming/packages.tex
 !SocketProgramming/references.bib
-!SocketProgramming/main.pdf
 
 test/*
 !test/main.tex
 !test/main.pdf
 !test/template.tex
+
+MidTermOOP/*
+!MidTermOOP/code/
+!MidTermOOP/main.tex
+!MidTermOOP/packages.tex
