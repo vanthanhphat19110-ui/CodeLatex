@@ -1,0 +1,47 @@
+% Kích thước lề trang.
+\usepackage[vmargin = 1.5cm, hmargin = 1.5cm]{geometry}
+
+% Hỗ trợ tiếng Việt và font chữ.
+\usepackage[utf8]{inputenc}
+\usepackage[T5]{fontenc}
+\usepackage[vietnamese]{babel}
+
+% Gói màu sắc và hiển thị code.
+\usepackage{xcolor}
+\usepackage{listings}
+
+% Định nghĩa bảng màu chuẩn (phong cách VS Code / Modern Light).
+\definecolor{codegreen}{rgb}{0,0.6,0}
+\definecolor{codegray}{rgb}{0.5,0.5,0.5}
+\definecolor{codepurple}{rgb}{0.58,0,0.82}
+\definecolor{codeblue}{rgb}{0.0,0.2,0.8}
+\definecolor{backgroundcolor}{rgb}{0.97,0.97,0.98}
+\definecolor{bordercolor}{rgb}{0.85,0.85,0.88}
+
+% Cấu hình style cho C++
+\lstdefinestyle{cppstyle}{
+    language = C++,
+    backgroundcolor = \color{backgroundcolor},   
+    commentstyle = \color{codegreen}\itshape,
+    keywordstyle = \color{codeblue}\bfseries,
+    numberstyle = \tiny\color{codegray},
+    stringstyle = \color{codepurple},
+    basicstyle = \ttfamily\footnotesize,            % Font monospace, cỡ chữ nhỏ vừa vặn.
+    breakatwhitespace = false,         
+    breaklines = true,                              % Tự động xuống dòng nếu code quá dài.
+    captionpos = t,                                 % Tiêu đề nằm ở trên khung code.
+    keepspaces = true,                              % Giữ nguyên khoảng trắng/thụt lề.
+    numbers = left,                                 % Đánh số dòng bên trái.
+    numbersep = 8pt,                                % Khoảng cách từ số dòng tới code.
+    showspaces = false,                
+    showstringspaces = false,
+    showtabs = false,                  
+    tabsize = 4,                                    % Độ rộng phím Tab = 4 spaces.
+    frame = single,                                 % Đóng khung viền đơn.
+    rulecolor = \color{bordercolor},                % Màu khung viền.
+    % Bổ sung thêm các từ khóa C++ hiện đại mà mặc định listings hay thiếu.
+    morekeywords = {string, vector, override, final, nullptr, constexpr, size_t, ifstream, ofstream, stringstream}
+}
+
+% Áp dụng style mặc định.
+\lstset{style = cppstyle}
