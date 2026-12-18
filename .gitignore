@@ -44,7 +44,6 @@ SocketProgramming/*
 
 test/*
 !test/main.tex
-!test/main.pdf
 !test/template.tex
 
 MidTermOOP/*
